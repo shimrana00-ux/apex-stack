@@ -1,0 +1,622 @@
+<!--
+  MIT License
+  Copyright (c) 2026 @shimrana00-ux (https://github.com/shimrana00-ux)
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="description" content="APEX STACK — Precision tower stacking game with Endless and Daily Challenge modes.">
+<title>APEX STACK</title>
+<style>
+  :root {
+    --bg: #070a14;
+    --panel: rgba(15, 23, 42, 0.86);
+    --border: rgba(255, 255, 255, 0.14);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+  .game-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 520px;
+    background: radial-gradient(circle at 50% 20%, #16203a 0%, #070a14 75%);
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+  .hud {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 5;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .hud-group {
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 12px;
+    text-align: center;
+  }
+  .pill-label {
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .pill-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .btn {
+    background: var(--panel);
+    backdrop-filter: blur(8px);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 13px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform 0.08s ease, background 0.15s ease;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn.active {
+    background: var(--accent);
+    color: #082f49;
+    border-color: transparent;
+  }
+  .score-hero {
+    position: absolute;
+    top: 72px;
+    left: 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .score-num {
+    font-size: clamp(2.8rem, 8vw, 4.4rem);
+    font-weight: 900;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  }
+  .streak-tag {
+    margin-top: 6px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--gold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    min-height: 1.1em;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(5, 8, 17, 0.78);
+    backdrop-filter: blur(5px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    z-index: 10;
+    padding: 20px;
+    text-align: center;
+  }
+  .overlay.show { display: flex; }
+  .overlay h2 {
+    margin: 0;
+    font-size: clamp(1.8rem, 5vw, 2.5rem);
+    letter-spacing: -0.03em;
+  }
+  .overlay p {
+    margin: 0;
+    color: var(--muted);
+    max-width: 320px;
+    font-size: 0.94rem;
+  }
+  .cta-btn {
+    background: var(--accent);
+    color: #082f49;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 26px;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    margin-top: 6px;
+  }
+  .cta-btn:active { transform: scale(0.96); }
+  .tap-hint {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.8rem;
+    color: var(--muted);
+    pointer-events: none;
+    z-index: 4;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<div class="game-wrap" id="wrap">
+  <canvas id="c"></canvas>
+
+  <div class="hud">
+    <div class="hud-group">
+      <button class="btn active" id="modeEndless">Endless</button>
+      <button class="btn" id="modeDaily">Daily</button>
+      <button class="btn" id="muteBtn">Sound: On</button>
+    </div>
+    <div class="hud-group">
+      <div class="pill">
+        <div class="pill-label">Best</div>
+        <div class="pill-val" id="bestVal">0</div>
+      </div>
+      <div class="pill" id="dailyPill" style="display:none;">
+        <div class="pill-label">Daily Goal</div>
+        <div class="pill-val" id="dailyGoalVal">25</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="score-hero">
+    <div class="score-num" id="scoreVal">0</div>
+    <div class="streak-tag" id="streakTag"></div>
+  </div>
+
+  <div class="tap-hint" id="tapHint">Tap, Click, or Press Space to Drop</div>
+
+  <div class="overlay" id="overlay">
+    <h2 id="ovTitle">APEX STACK</h2>
+    <p id="ovMsg">Tap to drop each block. Land 3+ perfects in a row to widen your tower.</p>
+    <button class="cta-btn" id="restartBtn">Play Again</button>
+  </div>
+</div>
+
+<script>
+const wrap = document.getElementById('wrap');
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+const scoreEl = document.getElementById('scoreVal');
+const bestEl = document.getElementById('bestVal');
+const streakEl = document.getElementById('streakTag');
+const overlayEl = document.getElementById('overlay');
+const ovTitleEl = document.getElementById('ovTitle');
+const ovMsgEl = document.getElementById('ovMsg');
+const restartBtn = document.getElementById('restartBtn');
+const modeEndlessBtn = document.getElementById('modeEndless');
+const modeDailyBtn = document.getElementById('modeDaily');
+const dailyPill = document.getElementById('dailyPill');
+const muteBtn = document.getElementById('muteBtn');
+const tapHint = document.getElementById('tapHint');
+
+let W = 480, H = 640;
+let mode = 'endless';
+let muted = false;
+let audioCtx = null;
+
+try { muted = localStorage.getItem('apex_muted') === '1'; } catch (e) {}
+muteBtn.textContent = muted ? 'Sound: Off' : 'Sound: On';
+
+function tone(freq, dur = 0.09, type = 'sine', vol = 0.09) {
+  if (muted) return;
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  } catch (e) {}
+}
+
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function seededRand(seed) {
+  let x = Math.sin(seed) * 10000;
+  return x - Math.floor(x);
+}
+
+function dailySeedNumber() {
+  const s = todayKey().replace(/-/g, '');
+  return parseInt(s, 10) || 20261212;
+}
+
+function getBestKey() {
+  return mode === 'daily' ? 'apex_best_daily_' + todayKey() : 'apex_best_endless';
+}
+
+function loadBest() {
+  try { return parseInt(localStorage.getItem(getBestKey()) || '0', 10) || 0; }
+  catch (e) { return 0; }
+}
+
+function saveBest(val) {
+  try {
+    if (val > loadBest()) localStorage.setItem(getBestKey(), String(val));
+  } catch (e) {}
+}
+
+const BLOCK_H = 28;
+const BASE_W = 200;
+const DAILY_GOAL = 25;
+
+let stack = [];
+let debris = [];
+let rings = [];
+let floats = [];
+let active = null;
+let score = 0;
+let streak = 0;
+let camY = 0;
+let targetCamY = 0;
+let gameOver = false;
+let gameWon = false;
+let hueBase = 195;
+let started = false;
+
+function resize() {
+  const nw = Math.max(320, wrap.clientWidth || window.innerWidth || 480);
+  const nh = Math.max(480, wrap.clientHeight || window.innerHeight || 640);
+  if (canvas.width !== nw || canvas.height !== nh) {
+    W = canvas.width = nw;
+    H = canvas.height = nh;
+  }
+}
+
+function blockColor(level) {
+  const h = (hueBase + level * 11) % 360;
+  return {
+    top: `hsl(${h}, 85%, 64%)`,
+    front: `hsl(${h}, 78%, 48%)`,
+    side: `hsl(${h}, 75%, 36%)`
+  };
+}
+
+function spawnActive() {
+  const prev = stack[stack.length - 1];
+  const level = stack.length;
+  const seed = mode === 'daily' ? dailySeedNumber() + level * 17 : level * 13 + Math.random() * 100;
+  const speedBase = mode === 'daily'
+    ? 2.8 + Math.min(4.8, level * 0.16) + seededRand(seed) * 0.7
+    : 2.7 + Math.min(5.5, level * 0.15);
+  const dir = level % 2 === 0 ? 1 : -1;
+  const startX = dir === 1 ? Math.max(10, prev.x - 160) : Math.min(W - prev.w - 10, prev.x + 160);
+  active = {
+    x: startX,
+    y: prev.y - BLOCK_H,
+    w: prev.w,
+    vx: dir * speedBase,
+    level
+  };
+}
+
+function initGame() {
+  resize();
+  hueBase = mode === 'daily' ? Math.floor(seededRand(dailySeedNumber()) * 360) : 195;
+  const startW = Math.min(BASE_W, W * 0.46);
+  const baseY = H * 0.74;
+  stack = [{ x: (W - startW) / 2, y: baseY, w: startW, level: 0 }];
+  debris = [];
+  rings = [];
+  floats = [];
+  score = 0;
+  streak = 0;
+  camY = 0;
+  targetCamY = 0;
+  gameOver = false;
+  gameWon = false;
+  overlayEl.classList.remove('show');
+  tapHint.style.display = 'block';
+  dailyPill.style.display = mode === 'daily' ? 'block' : 'none';
+  scoreEl.textContent = '0';
+  streakEl.textContent = '';
+  bestEl.textContent = String(loadBest());
+  spawnActive();
+}
+
+function addFloat(text, x, y, color = '#fbbf24') {
+  floats.push({ text, x, y, alpha: 1, vy: -1.1, color });
+}
+
+function dropBlock() {
+  if (!active || gameOver || gameWon) return;
+  tapHint.style.display = 'none';
+  const prev = stack[stack.length - 1];
+  const dx = active.x - prev.x;
+  const tol = 5.5;
+
+  if (Math.abs(dx) <= tol) {
+    // Perfect drop!
+    streak++;
+    let newW = prev.w;
+    let newX = prev.x;
+    if (streak >= 3 && newW < Math.min(BASE_W, W * 0.46)) {
+      const bonus = Math.min(12, Math.min(BASE_W, W * 0.46) - newW);
+      newW += bonus;
+      newX -= bonus / 2;
+      addFloat('+WIDTH!', newX + newW / 2, active.y - 10, '#34d399');
+      tone(660 + streak * 45, 0.14, 'triangle', 0.11);
+    } else {
+      addFloat('PERFECT ×' + streak, newX + newW / 2, active.y - 10, '#fbbf24');
+      tone(440 + Math.min(12, streak) * 40, 0.12, 'sine', 0.1);
+    }
+    stack.push({ x: newX, y: active.y, w: newW, level: active.level });
+    rings.push({ x: newX, y: active.y, w: newW, alpha: 0.9, grow: 0 });
+  } else {
+    const overlapLeft = Math.max(prev.x, active.x);
+    const overlapRight = Math.min(prev.x + prev.w, active.x + active.w);
+    const overlapW = overlapRight - overlapLeft;
+
+    if (overlapW <= 2) {
+      // Missed completely
+      debris.push({ x: active.x, y: active.y, w: active.w, vx: active.vx * 0.4, vy: 0, rot: 0, vr: 0.06, level: active.level });
+      active = null;
+      gameOver = true;
+      tone(160, 0.25, 'sawtooth', 0.08);
+      ovTitleEl.textContent = 'Tower Collapsed';
+      ovMsgEl.textContent = `Score: ${score} • Best: ${loadBest()}`;
+      restartBtn.textContent = 'Play Again';
+      overlayEl.classList.add('show');
+      return;
+    }
+
+    streak = 0;
+    tone(260 + Math.min(20, score) * 8, 0.08, 'triangle', 0.08);
+
+    // Slice overhanging piece
+    if (active.x < prev.x) {
+      debris.push({ x: active.x, y: active.y, w: prev.x - active.x, vx: -1.8, vy: -0.5, rot: 0, vr: -0.05, level: active.level });
+    } else {
+      debris.push({ x: overlapRight, y: active.y, w: (active.x + active.w) - overlapRight, vx: 1.8, vy: -0.5, rot: 0, vr: 0.05, level: active.level });
+    }
+
+    stack.push({ x: overlapLeft, y: active.y, w: overlapW, level: active.level });
+  }
+
+  score++;
+  saveBest(score);
+  scoreEl.textContent = String(score);
+  bestEl.textContent = String(loadBest());
+  streakEl.textContent = streak >= 2 ? `PERFECT STREAK ×${streak}` : '';
+
+  if (stack.length > 5) {
+    targetCamY = (stack.length - 5) * BLOCK_H;
+  }
+
+  if (mode === 'daily' && score >= DAILY_GOAL) {
+    gameWon = true;
+    active = null;
+    tone(523.25, 0.15, 'sine', 0.11);
+    setTimeout(() => tone(659.25, 0.15, 'sine', 0.11), 90);
+    setTimeout(() => tone(783.99, 0.22, 'sine', 0.11), 180);
+    ovTitleEl.textContent = 'Daily Goal Complete!';
+    ovMsgEl.textContent = `You cleared ${DAILY_GOAL} floors on ${todayKey()}!`;
+    restartBtn.textContent = 'Replay Daily';
+    overlayEl.classList.add('show');
+    return;
+  }
+
+  spawnActive();
+}
+
+function drawBlock(x, y, w, level) {
+  const col = blockColor(level);
+  const bevel = 7;
+  // Front face
+  ctx.fillStyle = col.front;
+  ctx.fillRect(x, y, w, BLOCK_H);
+  // Top highlight bevel
+  ctx.fillStyle = col.top;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + bevel, y - bevel);
+  ctx.lineTo(x + w + bevel, y - bevel);
+  ctx.lineTo(x + w, y);
+  ctx.closePath();
+  ctx.fill();
+  // Right depth bevel
+  ctx.fillStyle = col.side;
+  ctx.beginPath();
+  ctx.moveTo(x + w, y);
+  ctx.lineTo(x + w + bevel, y - bevel);
+  ctx.lineTo(x + w + bevel, y + BLOCK_H - bevel);
+  ctx.lineTo(x + w, y + BLOCK_H);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function loop() {
+  ctx.clearRect(0, 0, W, H);
+  camY += (targetCamY - camY) * 0.12;
+
+  if (active && !gameOver && !gameWon) {
+    active.x += active.vx;
+    const minX = 12;
+    const maxX = Math.max(minX + 20, W - active.w - 12);
+    if (active.x <= minX) { active.x = minX; active.vx = Math.abs(active.vx); }
+    if (active.x >= maxX) { active.x = maxX; active.vx = -Math.abs(active.vx); }
+  }
+
+  ctx.save();
+  ctx.translate(0, camY);
+
+  // Draw tower
+  for (let i = 0; i < stack.length; i++) {
+    const b = stack[i];
+    if (b.y + camY > H + 60 || b.y + camY < -120) continue;
+    drawBlock(b.x, b.y, b.w, b.level);
+  }
+
+  // Draw active moving block
+  if (active) {
+    drawBlock(active.x, active.y, active.w, active.level);
+  }
+
+  // Draw shockwave rings
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i];
+    r.grow += 1.6;
+    r.alpha -= 0.04;
+    if (r.alpha <= 0) { rings.splice(i, 1); continue; }
+    ctx.strokeStyle = `rgba(251, 191, 36, ${r.alpha})`;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(r.x - r.grow, r.y - r.grow * 0.3, r.w + r.grow * 2, BLOCK_H + r.grow * 0.6);
+  }
+
+  // Draw falling sliced debris
+  for (let i = debris.length - 1; i >= 0; i--) {
+    const d = debris[i];
+    d.vy += 0.38;
+    d.x += d.vx;
+    d.y += d.vy;
+    d.rot += d.vr;
+    if (d.y + camY > H + 120) { debris.splice(i, 1); continue; }
+    ctx.save();
+    ctx.translate(d.x + d.w / 2, d.y + BLOCK_H / 2);
+    ctx.rotate(d.rot);
+    ctx.fillStyle = blockColor(d.level).front;
+    ctx.fillRect(-d.w / 2, -BLOCK_H / 2, d.w, BLOCK_H);
+    ctx.restore();
+  }
+
+  // Draw floating labels
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i];
+    f.y += f.vy;
+    f.alpha -= 0.024;
+    if (f.alpha <= 0) { floats.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = f.alpha;
+    ctx.fillStyle = f.color;
+    ctx.font = '800 15px Inter, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(f.text, f.x, f.y);
+    ctx.restore();
+  }
+
+  ctx.restore();
+  requestAnimationFrame(loop);
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  dropBlock();
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowDown') {
+    e.preventDefault();
+    if (gameOver || gameWon) initGame();
+    else dropBlock();
+  }
+});
+
+restartBtn.addEventListener('click', initGame);
+
+modeEndlessBtn.addEventListener('click', () => {
+  mode = 'endless';
+  modeEndlessBtn.classList.add('active');
+  modeDailyBtn.classList.remove('active');
+  initGame();
+});
+
+modeDailyBtn.addEventListener('click', () => {
+  mode = 'daily';
+  modeDailyBtn.classList.add('active');
+  modeEndlessBtn.classList.remove('active');
+  initGame();
+});
+
+muteBtn.addEventListener('click', () => {
+  muted = !muted;
+  try { localStorage.setItem('apex_muted', muted ? '1' : '0'); } catch (e) {}
+  muteBtn.textContent = muted ? 'Sound: Off' : 'Sound: On';
+});
+
+window.addEventListener('resize', resize);
+
+function boot() {
+  if (started) return;
+  started = true;
+  initGame();
+  requestAnimationFrame(loop);
+}
+
+if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot);
+else boot();
+window.addEventListener('load', () => { resize(); boot(); });
+</script>
+</body>
+</html>
