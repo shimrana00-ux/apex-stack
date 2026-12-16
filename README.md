@@ -1,6 +1,6 @@
 # APEX STACK
 
-A precision tower-stacking arcade game. Drop each moving block and keep as much of the tower as possible. Tap, click, or press **Space** to play.
+A precision tower-stacking arcade game created by Shimran Alam. Drop each moving block and keep as much of the tower as possible. Tap, click, or press **Space** to play.
 
 ![APEX STACK preview](demo.svg)
 
