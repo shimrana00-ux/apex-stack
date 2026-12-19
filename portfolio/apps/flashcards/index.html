@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spaced Repetition Flashcards</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#fff8ec;color:#33261a}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px}header{padding:32px 0 4px}h1{margin:0;font-size:34px;letter-spacing:-.5px}header p{color:#8a7358;margin:8px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:20px 0}
+.stat,.card{background:#fff;border:1px solid #f0e2c8;border-radius:18px;padding:16px;box-shadow:0 2px 12px rgba(120,80,20,.06)}
+.stat b{font-size:26px;display:block}.stat span{color:#977f5f;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start;margin-bottom:28px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.flash{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;padding:34px;user-select:none}
+.flash .side{font-size:12px;font-weight:800;letter-spacing:2px;color:#c08a2d;text-transform:uppercase}
+.flash .text{font-size:30px;font-weight:700;line-height:1.35;margin:16px 0;overflow-wrap:anywhere}
+.flash .hint{color:#a68c66;font-size:14px}.decktag{background:#fdf0d5;color:#8a5a12;border-radius:99px;padding:3px 11px;font-size:12.5px;font-weight:700}
+.bar{height:10px;background:#f3e7cf;border-radius:99px;overflow:hidden;margin:14px 0}.bar i{display:block;height:100%;background:#e8a13a;border-radius:99px;transition:width .3s}
+button{font:inherit;border:0;border-radius:12px;padding:11px 16px;cursor:pointer;background:#b45309;color:#fff;font-weight:700}
+button.ghost{background:#f7ecd7;color:#6b4a1f}button.small{padding:6px 10px;font-size:13px}button.danger{background:#fbe3e3;color:#8b2e2e}
+button.know{background:#15803d}button.again{background:#dc2626}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+label{font-size:13px;font-weight:600;display:block;margin:12px 0 5px}
+input,textarea,select{width:100%;padding:10px 11px;border:1px solid #e7d6b4;border-radius:11px;font:inherit;background:#fffdf7}
+.mini{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #f5ead2;font-size:14px}.mini:last-child{border:0}
+.meta{color:#977f5f;font-size:13px}.empty{text-align:center;color:#a68c66;padding:30px 8px}
+footer{text-align:center;color:#a68c66;padding:24px;font-size:14px}kbd{background:#f3e7cf;border-radius:5px;padding:1px 6px;font-family:inherit;font-size:12px}
+</style></head><body><div class="wrap">
+<header><h1>🃏 Spaced Repetition Flashcards</h1><p>Review a little every day. Cards you know come back later; cards you miss come back soon.</p></header>
+<section class="stats" id="stats"></section>
+<div class="grid">
+<section>
+<div class="row" style="justify-content:space-between"><div class="row">
+<select id="deckFilter" style="width:auto"></select>
+<button class="ghost small" id="shuffleBtn">Shuffle queue</button>
+<label class="meta" style="margin:0"><input type="checkbox" id="dueOnly" checked style="width:auto"> Due cards only</label></div>
+<span class="meta" id="queueInfo"></span></div>
+<div class="bar"><i id="progress" style="width:0%"></i></div>
+<div class="card flash" id="flash" title="Click or press Space to flip"></div>
+<div class="grade" id="gradeRow" hidden>
+<button class="again" id="againBtn">✗ Still learning <span class="meta" style="color:#ffd9d9">(back tomorrow)</span></button>
+<button class="know" id="knowBtn">✓ I know this <span class="meta" style="color:#cdeeda" id="nextHint"></span></button></div>
+<p class="meta">Keyboard: <kbd>Space</kbd> flip · <kbd>1</kbd> still learning · <kbd>2</kbd> know it</p>
+</section>
+
+<aside class="card"><h2 style="margin-top:0">Add a card</h2>
+<form id="form"><label>Deck</label><input id="deck" value="General" list="decks"><datalist id="decks"></datalist>
+<label>Front (question)</label><textarea id="front" rows="2" required placeholder="e.g. What does P/E ratio measure?"></textarea>
+<label>Back (answer)</label><textarea id="back" rows="3" required placeholder="Price divided by earnings per share…"></textarea>
+<button style="width:100%;margin-top:14px">Add card</button></form>
+<div class="row" style="margin-top:12px"><button class="ghost small" id="exportBtn">Export JSON</button>
+<button class="ghost small" onclick="document.getElementById('file').click()">Import</button><input id="file" type="file" accept=".json" hidden></div>
+<h3>Your cards</h3><div id="cardList"></div>
+<p class="meta">Progress is stored only in this browser.</p></aside>
+</div></div>
+<footer>Built by Shimran Alam</footer>
+<script>
+const KEY='flashcards-v1',DAY=864e5,$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cards=JSON.parse(localStorage.getItem(KEY)||'null');
+if(!cards){const now=Date.now();cards=[
+['Finance','What is a dividend yield?','Annual dividends per share divided by the share price.'],
+['Finance','What does diversification do?','Spreads risk across assets so one bad holding cannot sink the whole portfolio.'],
+['Finance','Compound interest, in one line?','Earning returns on your returns, not just on what you put in.'],
+['Spanish','How do you say “thank you very much”?','Muchas gracias'],
+['Spanish','“Where is the library?”','¿Dónde está la biblioteca?'],
+['General','What is the capital of Australia?','Canberra — not Sydney.'],
+].map((c,i)=>({id:i+1,deck:c[0],front:c[1],back:c[2],level:0,due:now,seen:0,right:0}));save();}
+function save(){localStorage.setItem(KEY,JSON.stringify(cards))}
+const INTERVALS=[1,3,7,14,30,60]; // days, by level
+let queue=[],pos=0,flipped=false,doneThisRun=0,runTotal=0;
+function buildQueue(keep){
+ let deck=$('deckFilter').value||'all',now=Date.now();
+ queue=cards.filter(c=>(deck=='all'||c.deck===deck)&&(!$('dueOnly').checked||c.due<=now))
+   .sort((a,b)=>a.due-b.due);
+ if(!keep){pos=0;doneThisRun=0;runTotal=queue.length}
+ flipped=false;render();
+}
+function current(){return queue[pos]}
+function render(){
+ let now=Date.now(),due=cards.filter(c=>c.due<=now).length,
+     mastered=cards.filter(c=>c.level>=4).length,
+     seen=cards.reduce((a,c)=>a+c.seen,0),right=cards.reduce((a,c)=>a+c.right,0);
+ $('stats').innerHTML=[[cards.length,'cards total'],[due,'due now'],[mastered,'well learned (level 4+)'],
+  [seen?Math.round(right/seen*100)+'%':'—','lifetime accuracy']]
+  .map(x=>`<div class="stat"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ let decks=[...new Set(cards.map(c=>c.deck))];
+ $('decks').innerHTML=decks.map(d=>`<option value="${esc(d)}">`).join('');
+ let cur=$('deckFilter').value;
+ $('deckFilter').innerHTML='<option value="all">All decks</option>'+decks.map(d=>`<option ${d===cur?'selected':''}>${esc(d)}</option>`).join('');
+ $('cardList').innerHTML=cards.length?[...cards].sort((a,b)=>a.due-b.due).slice(0,30).map(c=>
+  `<div class="mini"><span><b>${esc(c.front)}</b><br><span class="meta">${esc(c.deck)} · level ${c.level} · ${c.due<=now?'<b style="color:#b45309">due now</b>':'due '+new Date(c.due).toLocaleDateString()}</span></span>
+   <button class="danger small" onclick="del(${c.id})">✕</button></div>`).join('')
+  :'<div class="empty">No cards yet.</div>';
+ let c=current();
+ $('queueInfo').textContent=queue.length?('Card '+(pos+1)+' of '+queue.length):'';
+ $('progress').style.width=(runTotal?Math.min(100,doneThisRun/runTotal*100):0)+'%';
+ $('gradeRow').hidden=!(c&&flipped);
+ if(!c){$('flash').innerHTML=`<div class="text">🎉 All caught up</div><div class="hint">${$('dueOnly').checked?'Nothing is due right now. Untick “Due cards only” to practise anyway, or add a new card.':'This deck is empty — add a card on the right.'}</div>`;return}
+ $('nextHint').textContent='(back in '+INTERVALS[Math.min(c.level,INTERVALS.length-1)]+'d)';
+ $('flash').innerHTML=`<span class="decktag">${esc(c.deck)} · level ${c.level}</span>
+  <div class="side" style="margin-top:14px">${flipped?'Answer':'Question'}</div>
+  <div class="text">${esc(flipped?c.back:c.front)}</div>
+  <div class="hint">${flipped?'Be honest — did you actually know it?':'Click the card (or press Space) to reveal the answer'}</div>`;
+}
+$('flash').onclick=()=>{if(current()){flipped=!flipped;render()}};
+function grade(known){let c=current();if(!c||!flipped)return;
+ c.seen++;if(known){c.right++;c.due=Date.now()+INTERVALS[Math.min(c.level,INTERVALS.length-1)]*DAY;c.level=Math.min(c.level+1,INTERVALS.length)}
+ else{c.level=0;c.due=Date.now()+DAY}
+ save();doneThisRun++;pos++;flipped=false;
+ if(pos>=queue.length){buildQueue();return}
+ render();}
+$('knowBtn').onclick=()=>grade(true);$('againBtn').onclick=()=>grade(false);
+document.addEventListener('keydown',e=>{
+ if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+ if(e.code==='Space'){e.preventDefault();$('flash').click()}
+ if(e.key==='1')grade(false);if(e.key==='2')grade(true);});
+window.del=id=>{if(confirm('Delete this card?')){cards=cards.filter(c=>c.id!==id);save();buildQueue()}};
+$('form').onsubmit=e=>{e.preventDefault();
+ cards.push({id:Date.now(),deck:$('deck').value.trim()||'General',front:$('front').value.trim(),back:$('back').value.trim(),level:0,due:Date.now(),seen:0,right:0});
+ save();$('front').value='';$('back').value='';buildQueue();$('front').focus()};
+$('deckFilter').onchange=()=>buildQueue();
+$('dueOnly').onchange=()=>buildQueue();
+$('shuffleBtn').onclick=()=>{for(let i=queue.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}pos=0;flipped=false;render()};
+$('exportBtn').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cards,null,2)],{type:'application/json'}));a.download='flashcards.json';a.click()};
+$('file').onchange=e=>{let f=e.target.files[0];if(f)f.text().then(t=>{let d=JSON.parse(t);if(Array.isArray(d)){cards=d;save();buildQueue()}else alert('That file does not look like a flashcard export.')}).catch(()=>alert('Could not read that file.'))};
+buildQueue();
+</script></body></html>
