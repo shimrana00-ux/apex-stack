@@ -75,17 +75,18 @@ for (const slug of pages) {
       await page.locator("#type").selectOption("call");
       await page.locator("#side").selectOption("short");
       await page.locator("#calc").click();
-      let metrics = await page.locator("#metrics").innerText();
-      assert.ok(metrics.includes("$500.00") && metrics.includes("Max profit"), "short-call max profit must be limited to premium received");
-      assert.ok(metrics.includes("Unlimited") && metrics.includes("Max loss"), "short-call max loss must remain unlimited");
+      const metricValues = async () => page.locator("#metrics .stat").evaluateAll(nodes => Object.fromEntries(nodes.map(node => [node.querySelector("small")?.textContent.trim(), node.querySelector("b")?.textContent.trim()])));
+      let metrics = await metricValues();
+      assert.equal(metrics["Max profit"], "$500.00", "short-call max profit must be limited to premium received");
+      assert.equal(metrics["Max loss"], "Unlimited", "short-call max loss must remain unlimited");
       await page.locator("#type").selectOption("put");
       await page.locator("#side").selectOption("short");
       await page.locator("#strike").fill("100");
       await page.locator("#premium").fill("5");
       await page.locator("#calc").click();
-      metrics = await page.locator("#metrics").innerText();
-      assert.ok(metrics.includes("$500.00") && metrics.includes("Max profit"), "short-put max profit must be limited to premium received");
-      assert.ok(metrics.includes("$9500.00") && metrics.includes("Max loss"), "short-put max loss must reflect strike less premium");
+      metrics = await metricValues();
+      assert.equal(metrics["Max profit"], "$500.00", "short-put max profit must be limited to premium received");
+      assert.equal(metrics["Max loss"], "$9500.00", "short-put max loss must reflect strike less premium");
    } else if (topSlug === "json-formatter") {
       await page.locator("#inp").fill('{"b":2,"a":1}');
       await page.locator("#fmt").click();
