@@ -1,0 +1,22 @@
+# Shimran Labs
+
+> Free browser-based software portfolio by Shimran Alam.
+
+## Main links
+- Portfolio: https://shimrana00-ux.github.io/apex-stack/portfolio/
+- Repository: https://github.com/shimrana00-ux/apex-stack
+- Sitemap: https://shimrana00-ux.github.io/apex-stack/sitemap.xml
+
+## Product scope
+50 indexed apps across business tools, developer tools, productivity, games, creative computing, and quantitative-finance education. Three additional productivity sub-tools are nested under the Productivity Apps hub.
+
+## Access policy
+All currently published app features are intended to remain free and unlocked. No premium tier or paywall is part of the current release policy.
+
+## Important limitations
+Do not assume that every app is a production-grade SaaS product. Individual pages disclose their own capabilities. Financial tools must be treated as educational or analytical unless they explicitly document validated data connections, methodology, and execution status. Backtest or simulated results are not guarantees of future performance.
+
+## Engineering documents
+- Quantitative research standards: https://shimrana00-ux.github.io/apex-stack/docs/QUANT_RESEARCH_STANDARDS.md
+- SaaS architecture: https://shimrana00-ux.github.io/apex-stack/docs/SAAS_ARCHITECTURE.md
+- Release quality gates: https://shimrana00-ux.github.io/apex-stack/docs/RELEASE_GATES.md
