@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volumetric Raymarching Studio</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; overflow:hidden; background:#0a0a0c; color:#ececf1;
+         font-family:system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #gl { position:fixed; inset:0; width:100%; height:100%; display:block;
+        cursor:grab; touch-action:none; }
+  #gl:active { cursor:grabbing; }
+  .bar { position:fixed; top:0; left:0; right:0; display:flex; align-items:baseline;
+         gap:14px; padding:18px 22px; pointer-events:none;
+         background:linear-gradient(rgba(0,0,0,.55), transparent); }
+  .bar h1 { margin:0; font-size:19px; font-weight:650; letter-spacing:.01em; }
+  .bar span { font-size:12.5px; color:#a7a7b8; }
+  .dock { position:fixed; left:50%; bottom:20px; transform:translateX(-50%);
+          display:flex; gap:22px; align-items:flex-end; flex-wrap:wrap; justify-content:center;
+          width:min(880px, calc(100% - 28px)); padding:14px 20px;
+          background:rgba(18,18,24,.78); border:1px solid rgba(255,255,255,.12);
+          border-radius:16px; backdrop-filter:blur(12px); }
+  .ctl { min-width:118px; flex:1; }
+  .ctl label { display:flex; justify-content:space-between; font-size:11px;
+               letter-spacing:.08em; text-transform:uppercase; color:#9a9ab0; margin-bottom:6px; }
+  .ctl output { color:#fff; }
+  .ctl input { width:100%; accent-color:#ffb454; }
+  .themes { display:flex; gap:7px; }
+  .themes button { width:30px; height:30px; border-radius:50%; cursor:pointer;
+                   border:2px solid rgba(255,255,255,.25); padding:0; }
+  .themes button.on { border-color:#fff; transform:scale(1.12); }
+  footer { position:fixed; right:20px; bottom:calc(20px + 86px); font-size:12px; color:#8b8ba0; }
+  #fallback { position:fixed; inset:0; display:none; place-items:center; text-align:center;
+              padding:24px; color:#c9c9d6; line-height:1.6; }
+  @media (max-width:700px){ footer{display:none;} .bar span{display:none;} }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="fallback"><p>This studio needs WebGL, which your browser could not provide.<br>
+Try a recent version of Chrome, Firefox, Safari, or Edge.</p></div>
+
+<header class="bar">
+  <h1>Volumetric Raymarching Studio</h1>
+  <span>drag to orbit · scroll to zoom · signed-distance metaballs, marched per pixel</span>
+</header>
+
+<div class="dock">
+  <div class="ctl">
+    <label>Blobs <output id="blobOut">7</output></label>
+    <input id="blobs" type="range" min="3" max="12" step="1" value="7">
+  </div>
+  <div class="ctl">
+    <label>Melt <output id="meltOut">0.55</output></label>
+    <input id="melt" type="range" min="0.05" max="1.1" step="0.01" value="0.55">
+  </div>
+  <div class="ctl">
+    <label>Motion <output id="speedOut">1.0</output></label>
+    <input id="speed" type="range" min="0" max="2.5" step="0.1" value="1">
+  </div>
+  <div class="ctl">
+    <label>Glow <output id="glowOut">0.6</output></label>
+    <input id="glow" type="range" min="0" max="1.5" step="0.05" value="0.6">
+  </div>
+  <div class="ctl" style="flex:0 0 auto; min-width:0">
+    <label>Finish</label>
+    <div class="themes" id="themes"></div>
+  </div>
+</div>
+<footer>Built by Shimran Alam</footer>
+
+<script>
+"use strict";
+const canvas = document.getElementById("gl");
+const gl = canvas.getContext("webgl", { antialias: false });
+if (!gl) {
+  document.getElementById("fallback").style.display = "grid";
+  throw new Error("WebGL unavailable");
+}
+
+const VERT = `
+attribute vec2 pos;
+void main() { gl_Position = vec4(pos, 0.0, 1.0); }
+`;
+
+// The whole scene lives in this shader. map() returns the signed distance to
+// the nearest surface: a smooth-min blend of spheres (the metaballs) sitting
+// over a ground plane. Each pixel marches a ray forward by that distance
+// until it gets close enough to call it a hit.
+const FRAG = `
+precision highp float;
+uniform vec2  uRes;
+uniform float uTime;
+uniform vec2  uOrbit;    // yaw, pitch
+uniform float uZoom;
+uniform float uBlobs;
+uniform float uMelt;
+uniform float uGlow;
+uniform vec3  uTintA;
+uniform vec3  uTintB;
+
+float smin(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+
+vec3 blobCenter(float i, float t) {
+  float a = i * 2.39996;                       // golden angle spread
+  float ring = 0.55 + 0.45 * fract(i * 0.37);
+  return vec3(
+    cos(a + t * 0.35) * ring * 1.25,
+    sin(t * (0.6 + fract(i * 0.61) * 0.7) + i * 1.7) * 0.55 + 0.15,
+    sin(a + t * 0.35) * ring * 1.25
+  );
+}
+
+float map(vec3 p) {
+  float d = p.y + 1.15;                        // ground plane
+  for (int i = 0; i < 12; i++) {
+    if (float(i) >= uBlobs) break;
+    vec3 c = blobCenter(float(i), uTime);
+    float r = 0.34 + 0.16 * fract(float(i) * 0.53);
+    d = smin(d, length(p - c) - r, uMelt);
+  }
+  // one hero blob in the middle that breathes
+  float hero = length(p - vec3(0.0, 0.1 + sin(uTime * 0.8) * 0.12, 0.0))
+             - (0.52 + sin(uTime * 1.3) * 0.05);
+  d = smin(d, hero, uMelt);
+  return d;
+}
+
+vec3 normalAt(vec3 p) {
+  vec2 e = vec2(0.0015, 0.0);
+  return normalize(vec3(
+    map(p + e.xyy) - map(p - e.xyy),
+    map(p + e.yxy) - map(p - e.yxy),
+    map(p + e.yyx) - map(p - e.yyx)
+  ));
+}
+
+float softShadow(vec3 ro, vec3 rd) {
+  float res = 1.0, t = 0.05;
+  for (int i = 0; i < 28; i++) {
+    float h = map(ro + rd * t);
+    res = min(res, 9.0 * h / t);
+    t += clamp(h, 0.02, 0.25);
+    if (h < 0.001 || t > 6.0) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+
+void main() {
+  vec2 uv = (2.0 * gl_FragCoord.xy - uRes) / uRes.y;
+
+  // camera on a sphere around the origin
+  float yaw = uOrbit.x, pitch = clamp(uOrbit.y, -1.2, 1.2);
+  vec3 ro = uZoom * vec3(cos(pitch) * sin(yaw), sin(pitch), cos(pitch) * cos(yaw));
+  vec3 fwd = normalize(-ro);
+  vec3 right = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
+  vec3 up = cross(right, fwd);
+  vec3 rd = normalize(fwd * 1.6 + uv.x * right + uv.y * up);
+
+  // background: deep gradient with a faint horizon glow
+  vec3 col = mix(vec3(0.03, 0.03, 0.05), uTintB * 0.16, smoothstep(-0.7, 0.9, uv.y));
+
+  float t = 0.0, glowAcc = 0.0;
+  bool hit = false;
+  for (int i = 0; i < 90; i++) {
+    vec3 p = ro + rd * t;
+    float d = map(p);
+    glowAcc += uGlow * 0.0016 / (0.012 + d * d);   // cheap volumetric halo
+    if (d < 0.0012 * t + 0.0006) { hit = true; break; }
+    t += d * 0.92;
+    if (t > 14.0) break;
+  }
+
+  if (hit) {
+    vec3 p = ro + rd * t;
+    vec3 n = normalAt(p);
+    vec3 lightDir = normalize(vec3(0.6, 0.9, 0.4));
+    float diff = max(dot(n, lightDir), 0.0);
+    float shadow = softShadow(p + n * 0.02, lightDir);
+    vec3 viewDir = normalize(ro - p);
+    float fres = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
+    vec3 spec = vec3(1.0) * pow(max(dot(reflect(-lightDir, n), viewDir), 0.0), 42.0);
+
+    float heightMix = clamp(p.y * 0.55 + 0.55, 0.0, 1.0);
+    vec3 base = mix(uTintB, uTintA, heightMix);
+    float checker = step(0.0, sin(p.x * 6.0) * sin(p.z * 6.0)) * 0.05;
+    if (p.y < -1.13) base = vec3(0.10 + checker);    // floor reads darker
+
+    col = base * (0.22 + 0.95 * diff * shadow)
+        + fres * mix(uTintA, vec3(1.0), 0.35) * 0.55
+        + spec * shadow * 0.7;
+    col = mix(col, vec3(0.03, 0.03, 0.05), 1.0 - exp(-0.028 * t * t));  // depth fog
+  }
+
+  col += uTintA * glowAcc * 0.35;
+  col = pow(col, vec3(0.85));                        // gentle gamma lift
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+function compile(type, src) {
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS))
+    console.error(gl.getShaderInfoLog(sh));
+  return sh;
+}
+const program = gl.createProgram();
+gl.attachShader(program, compile(gl.VERTEX_SHADER, VERT));
+gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAG));
+gl.linkProgram(program);
+gl.useProgram(program);
+
+const quad = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+const posLoc = gl.getAttribLocation(program, "pos");
+gl.enableVertexAttribArray(posLoc);
+gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+const U = {};
+for (const name of ["uRes","uTime","uOrbit","uZoom","uBlobs","uMelt","uGlow","uTintA","uTintB"])
+  U[name] = gl.getUniformLocation(program, name);
+
+// finishes: [highlight tint, deep tint, swatch gradient]
+const THEMES = [
+  { a:[1.00,0.62,0.25], b:[0.45,0.10,0.35], css:"linear-gradient(135deg,#ffb454,#7a1e5c)" },
+  { a:[0.30,0.95,0.85], b:[0.05,0.20,0.55], css:"linear-gradient(135deg,#4df2d9,#123a8c)" },
+  { a:[0.75,0.55,1.00], b:[0.15,0.05,0.45], css:"linear-gradient(135deg,#bf8cff,#2a0d73)" },
+  { a:[0.95,0.95,0.98], b:[0.25,0.28,0.38], css:"linear-gradient(135deg,#ffffff,#4a5064)" },
+];
+let theme = THEMES[0];
+const themeBox = document.getElementById("themes");
+THEMES.forEach((th, i) => {
+  const b = document.createElement("button");
+  b.style.background = th.css;
+  b.title = "Finish " + (i + 1);
+  if (i === 0) b.className = "on";
+  b.onclick = () => {
+    theme = th;
+    [...themeBox.children].forEach(el => el.classList.remove("on"));
+    b.classList.add("on");
+  };
+  themeBox.appendChild(b);
+});
+
+const ui = {
+  blobs: document.getElementById("blobs"),
+  melt: document.getElementById("melt"),
+  speed: document.getElementById("speed"),
+  glow: document.getElementById("glow"),
+};
+function sync() {
+  document.getElementById("blobOut").textContent = ui.blobs.value;
+  document.getElementById("meltOut").textContent = (+ui.melt.value).toFixed(2);
+  document.getElementById("speedOut").textContent = (+ui.speed.value).toFixed(1);
+  document.getElementById("glowOut").textContent = (+ui.glow.value).toFixed(2);
+}
+Object.values(ui).forEach(el => el.addEventListener("input", sync));
+sync();
+
+// render at a capped resolution — raymarching every retina pixel is wasteful
+function resize() {
+  const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.floor(window.innerWidth * scale * 0.8);
+  canvas.height = Math.floor(window.innerHeight * scale * 0.8);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+window.addEventListener("resize", resize);
+resize();
+
+// orbit with inertia; auto-rotates gently until you grab it
+let yaw = 0.6, pitch = 0.32, zoom = 4.6;
+let yawVel = 0.0016, pitchVel = 0;
+let dragging = false, lastX = 0, lastY = 0, touched = false;
+canvas.addEventListener("pointerdown", e => {
+  dragging = true; touched = true;
+  lastX = e.clientX; lastY = e.clientY;
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  yawVel = (e.clientX - lastX) * 0.00045;
+  pitchVel = (e.clientY - lastY) * 0.00045;
+  yaw += (e.clientX - lastX) * 0.005;
+  pitch += (e.clientY - lastY) * 0.005;
+  pitch = Math.max(-1.1, Math.min(1.1, pitch));
+  lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener("pointerup", () => dragging = false);
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  zoom = Math.max(2.6, Math.min(8, zoom + e.deltaY * 0.004));
+}, { passive: false });
+
+let simTime = 0, last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(50, now - last); last = now;
+  simTime += dt * 0.001 * +ui.speed.value;
+
+  if (!dragging) {
+    yaw += yawVel * dt * 0.06 + (touched ? 0 : 0.0009 * dt * 0.06);
+    pitch += pitchVel * dt * 0.06;
+    pitch = Math.max(-1.1, Math.min(1.1, pitch));
+    yawVel *= 0.94; pitchVel *= 0.94;
+  }
+
+  gl.uniform2f(U.uRes, canvas.width, canvas.height);
+  gl.uniform1f(U.uTime, simTime);
+  gl.uniform2f(U.uOrbit, yaw, pitch);
+  gl.uniform1f(U.uZoom, zoom);
+  gl.uniform1f(U.uBlobs, +ui.blobs.value);
+  gl.uniform1f(U.uMelt, +ui.melt.value);
+  gl.uniform1f(U.uGlow, +ui.glow.value);
+  gl.uniform3fv(U.uTintA, theme.a);
+  gl.uniform3fv(U.uTintB, theme.b);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
