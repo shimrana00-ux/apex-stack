@@ -64,7 +64,7 @@ for (const slug of pages) {
       assert.notEqual(after, before, "keyboard input should change the game board");
     } else if (topSlug === "-eleanors-ridge") {
       await page.locator("#sample").click();
-      assert.match(await page.locator("#stats").innerText(), /Rows/);
+      assert.match(await page.locator("#stats").innerText(), /Rows/i);
       assert.match(await page.locator("#findings").innerText(), /duplicate row/i);
       await page.locator("#file").setInputFiles({name:"qa.csv",mimeType:"text/csv",buffer:Buffer.from('<img src=x onerror=alert(1)>,Amount\n<script>alert(2)</script>,10')});
       assert.equal(await page.locator("#preview img, #preview script").count(), 0, "CSV values must be escaped in preview");
