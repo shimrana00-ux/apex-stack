@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Procedural Particle Storm</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; overflow:hidden; background:#05060f; color:#e8e6ff;
+         font-family: Georgia, "Times New Roman", serif; }
+  #sky { position:fixed; inset:0; display:block; touch-action:none; cursor:crosshair; }
+  .card { position:fixed; left:18px; bottom:18px; width:272px; padding:18px 20px 16px;
+          background:rgba(12,10,28,.82); border:1px solid rgba(150,130,255,.35);
+          border-radius:16px; backdrop-filter:blur(10px); }
+  .card h1 { margin:0; font-size:21px; font-weight:normal; letter-spacing:.01em; }
+  .card h1 em { color:#b7a6ff; }
+  .card p { font-size:13px; line-height:1.55; color:#a9a3d6; margin:8px 0 6px;
+            font-family:system-ui, sans-serif; }
+  label { display:flex; justify-content:space-between; margin:13px 0 4px;
+          font-family:system-ui, sans-serif; font-size:11px; letter-spacing:.09em;
+          text-transform:uppercase; color:#8f88c4; }
+  label output { color:#fff; }
+  input[type=range] { width:100%; accent-color:#8b7bff; }
+  .swatches { display:flex; gap:8px; margin-top:15px; }
+  .swatches button { flex:1; height:26px; border-radius:8px; cursor:pointer;
+                     border:2px solid transparent; padding:0; }
+  .swatches button.on { border-color:#fff; }
+  .row { display:flex; gap:8px; margin-top:10px; }
+  .row button { flex:1; padding:8px 4px; border-radius:9px; cursor:pointer;
+                border:1px solid rgba(150,130,255,.45); background:rgba(70,55,160,.35);
+                color:#efeaff; font-family:system-ui, sans-serif; font-size:12px; }
+  .row button:hover { background:rgba(95,75,200,.5); }
+  footer { position:fixed; top:16px; right:20px; font-size:13px; color:#7d76ad; }
+  .hint { position:fixed; top:16px; left:20px; font-family:system-ui, sans-serif;
+          font-size:12px; color:#6d66a3; }
+  @media (max-width:640px){ .card{ width:calc(100% - 36px);} .hint{display:none;} }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="hint">move your cursor through the storm — hold to pull it in</div>
+<footer>Built by Shimran Alam</footer>
+
+<section class="card">
+  <h1>Procedural <em>Particle Storm</em></h1>
+  <p>Thousands of particles riding a curl-noise flow field. The field reshapes itself over time, so the storm never quite repeats.</p>
+
+  <label>Particles <output id="nOut">3000</output></label>
+  <input id="count" type="range" min="400" max="6000" step="100" value="3000">
+
+  <label>Flow speed <output id="sOut">1.0</output></label>
+  <input id="speed" type="range" min="0.2" max="3" step="0.1" value="1">
+
+  <label>Turbulence <output id="tOut">1.6</output></label>
+  <input id="turb" type="range" min="0.4" max="4" step="0.1" value="1.6">
+
+  <label>Trail length <output id="trOut">0.82</output></label>
+  <input id="trail" type="range" min="0" max="0.96" step="0.02" value="0.82">
+
+  <div class="swatches" id="palettes"></div>
+  <div class="row">
+    <button id="reseed">New storm</button>
+    <button id="pause">Pause</button>
+  </div>
+</section>
+
+<script>
+"use strict";
+const canvas = document.getElementById("sky");
+const ctx = canvas.getContext("2d");
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  ctx.fillStyle = "#05060f";
+  ctx.fillRect(0, 0, W, H);
+}
+window.addEventListener("resize", resize);
+resize();
+
+const PALETTES = [
+  { name: "Violet",  colors: ["#8b7bff", "#c084fc", "#67e8f9", "#f0abfc"] },
+  { name: "Ember",   colors: ["#ff7847", "#ffb347", "#ff4d6d", "#ffe29a"] },
+  { name: "Lagoon",  colors: ["#2dd4bf", "#38bdf8", "#a3e635", "#e0f7fa"] },
+  { name: "Mono",    colors: ["#ffffff", "#c9d4ff", "#8ea2ff", "#5b6cff"] },
+];
+let palette = PALETTES[0];
+
+const swatchBox = document.getElementById("palettes");
+PALETTES.forEach((p, i) => {
+  const b = document.createElement("button");
+  b.title = p.name;
+  b.style.background = "linear-gradient(90deg," + p.colors.join(",") + ")";
+  if (i === 0) b.className = "on";
+  b.onclick = () => {
+    palette = p;
+    [...swatchBox.children].forEach(el => el.classList.remove("on"));
+    b.classList.add("on");
+    paintParticles();
+  };
+  swatchBox.appendChild(b);
+});
+
+// --- a tiny value-noise field -------------------------------------------
+// Random values on a coarse grid, smoothly interpolated. The flow direction
+// comes from the curl of that field, which keeps particles swirling in
+// closed loops instead of piling up in one corner.
+const GRID = 64;
+let grid = new Float32Array(GRID * GRID);
+let seedShift = 0;
+function reseed() {
+  for (let i = 0; i < grid.length; i++) grid[i] = Math.random() * Math.PI * 2;
+  seedShift = Math.random() * 100;
+}
+reseed();
+
+function noiseAt(x, y) {
+  const gx = ((x % GRID) + GRID) % GRID;
+  const gy = ((y % GRID) + GRID) % GRID;
+  const x0 = Math.floor(gx), y0 = Math.floor(gy);
+  const x1 = (x0 + 1) % GRID, y1 = (y0 + 1) % GRID;
+  const fx = gx - x0, fy = gy - y0;
+  const smooth = t => t * t * (3 - 2 * t);
+  const a = grid[y0 * GRID + x0], b = grid[y0 * GRID + x1];
+  const c = grid[y1 * GRID + x0], d = grid[y1 * GRID + x1];
+  return a + (b - a) * smooth(fx) + (c - a) * smooth(fy) + (a - b - c + d) * smooth(fx) * smooth(fy);
+}
+
+// --- particles ------------------------------------------------------------
+let particles = [];
+function paintParticles() {
+  for (const p of particles)
+    p.color = palette.colors[(Math.random() * palette.colors.length) | 0];
+}
+function setCount(n) {
+  while (particles.length < n) {
+    particles.push({
+      x: Math.random() * W, y: Math.random() * H,
+      px: 0, py: 0, life: 60 + Math.random() * 240,
+      color: palette.colors[(Math.random() * palette.colors.length) | 0],
+    });
+  }
+  particles.length = Math.min(particles.length, n);
+  for (const p of particles) { p.px = p.x; p.py = p.y; }
+}
+
+const ui = {
+  count: document.getElementById("count"),
+  speed: document.getElementById("speed"),
+  turb: document.getElementById("turb"),
+  trail: document.getElementById("trail"),
+};
+function sync() {
+  document.getElementById("nOut").textContent = ui.count.value;
+  document.getElementById("sOut").textContent = (+ui.speed.value).toFixed(1);
+  document.getElementById("tOut").textContent = (+ui.turb.value).toFixed(1);
+  document.getElementById("trOut").textContent = (+ui.trail.value).toFixed(2);
+}
+ui.count.addEventListener("input", () => { setCount(+ui.count.value); sync(); });
+[ui.speed, ui.turb, ui.trail].forEach(el => el.addEventListener("input", sync));
+sync();
+setCount(3000);
+
+const mouse = { x: -9999, y: -9999, down: false };
+canvas.addEventListener("pointermove", e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+canvas.addEventListener("pointerdown", e => { mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; });
+window.addEventListener("pointerup", () => mouse.down = false);
+canvas.addEventListener("pointerleave", () => { mouse.x = -9999; mouse.y = -9999; });
+
+let running = true;
+const pauseBtn = document.getElementById("pause");
+pauseBtn.onclick = () => { running = !running; pauseBtn.textContent = running ? "Pause" : "Resume"; };
+document.getElementById("reseed").onclick = () => {
+  reseed();
+  ctx.fillStyle = "#05060f"; ctx.fillRect(0, 0, W, H);
+  for (const p of particles) { p.x = Math.random() * W; p.y = Math.random() * H; p.px = p.x; p.py = p.y; }
+};
+
+let t = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  if (!running) return;
+  t += 0.0016 * +ui.speed.value;
+
+  // fade the previous frame instead of clearing — that's where trails come from
+  ctx.fillStyle = "rgba(5,6,15," + (1 - +ui.trail.value) + ")";
+  ctx.fillRect(0, 0, W, H);
+
+  const scale = 0.0016 * +ui.turb.value;
+  const stepLen = 1.7 * +ui.speed.value;
+  const eps = 0.35;
+  ctx.lineWidth = 1.15;
+  ctx.lineCap = "round";
+
+  // batch strokes by color: 4 stroke calls instead of 3000
+  for (const color of palette.colors) {
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    for (const p of particles) {
+      if (p.color !== color) continue;
+      p.px = p.x; p.py = p.y;
+
+      const nx = p.x * scale + seedShift, ny = p.y * scale + t * 8;
+      // curl: perpendicular to the gradient of the noise
+      const dNdx = noiseAt(nx + eps, ny) - noiseAt(nx - eps, ny);
+      const dNdy = noiseAt(nx, ny + eps) - noiseAt(nx, ny - eps);
+      let vx = dNdy, vy = -dNdx;
+      const len = Math.hypot(vx, vy) || 1;
+      vx = vx / len * stepLen; vy = vy / len * stepLen;
+
+      // cursor influence: gentle push, or a strong pull while held down
+      const mdx = p.x - mouse.x, mdy = p.y - mouse.y;
+      const md2 = mdx * mdx + mdy * mdy;
+      if (md2 < 25600) {
+        const md = Math.sqrt(md2) || 1;
+        const force = (160 - md) / 160;
+        if (mouse.down) {
+          vx += -mdx / md * force * 3.2 - mdy / md * force * 1.6;  // spiral in
+          vy += -mdy / md * force * 3.2 + mdx / md * force * 1.6;
+        } else {
+          vx += mdx / md * force * 2.1;
+          vy += mdy / md * force * 2.1;
+        }
+      }
+
+      p.x += vx; p.y += vy;
+      p.life--;
+
+      if (p.life <= 0 || p.x < -20 || p.x > W + 20 || p.y < -20 || p.y > H + 20) {
+        p.x = Math.random() * W; p.y = Math.random() * H;
+        p.px = p.x; p.py = p.y;
+        p.life = 80 + Math.random() * 260;
+        continue;
+      }
+      ctx.moveTo(p.px, p.py);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
