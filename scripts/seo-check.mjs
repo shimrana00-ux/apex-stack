@@ -21,9 +21,8 @@ assert.equal(jsonLd.mainEntity?.numberOfItems, 50, "Structured data must describ
 assert.equal(jsonLd.mainEntity?.itemListElement?.length, 50, "Structured data must list all 50 apps");
 
 for (const url of urls) {
-  const pathname = new URL(url).pathname.replace(/^\/apex-stack\//, "");
-  const route = pathname.endsWith("/") ? pathname : pathname + "/";
-  const file = route === "" ? "index.html" : route + "index.html";
+  const relative = new URL(url).pathname.replace(/^\/apex-stack\//, "");
+  const file = relative ? relative.replace(/\/?$/, "/") + "index.html" : "index.html";
   await access(file, constants.R_OK);
 }
 console.log(`SEO validation passed: ${urls.length} unique routes, valid JSON-LD, canonical metadata, and robots sitemap reference.`);
