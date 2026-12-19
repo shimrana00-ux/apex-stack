@@ -1,15 +1,34 @@
-## Shimran Labs — all 42 apps
+# Shimran Labs — 50 free apps, one connected portfolio
 
-[Open the unified app universe](https://shimrana00-ux.github.io/apex-stack/portfolio/) — launch each app from one searchable directory. The umbrella preview is hosted through the APEX STACK Pages deployment.
+**Explore the live portfolio:** https://shimrana00-ux.github.io/apex-stack/portfolio/
 
-# APEX STACK
+Shimran Labs is an independent software portfolio by Shimran Alam: 50 indexed browser applications across business, quantitative finance, developer tooling, productivity, games, and creative computing. The directory includes direct links to each app, and three additional productivity sub-tools are available within the Productivity Apps hub.
 
-Precision tower stacking game by Shimran Alam. Tap, click, or press Space to drop each block. Land 3+ perfects in a row to widen your tower.
+## Product principles
+- **Free access:** all currently published app features are available without premium tiers or paywalls.
+- **Privacy-aware defaults:** browser-only tools should process data locally where practical and clearly disclose any network transfer.
+- **Evidence over hype:** financial and quantitative tools must disclose data sources, timestamps, assumptions, fees, slippage, and model limitations. No simulated result is presented as verified investment performance.
+- **Quality before claims:** automated smoke tests are a baseline, not a substitute for app-specific functional, security, accessibility, and reliability reviews.
 
-![APEX STACK demo](demo.svg)
+## Explore product families
+- **Business:** pricing, margins, invoices, quotes, lead tracking, subscriptions, spreadsheet audits, and option payoff education.
+- **Developer:** JSON, regular expressions, cron schedules, API inspection, orchestration, and software experiments.
+- **Quantitative finance:** option payoff modeling and the developing research toolkit; live market connectivity and production-grade backtesting are not implied unless explicitly documented in each product.
+- **Productivity:** notes, habits, files, receipts, flashcards, workflows, and session tools.
+- **Games & creative:** puzzle games, graphics, physics, audio visualization, shaders, and procedural experiments.
 
-Modes: Endless and Daily Challenge. Best score saved locally. Sound toggle included.
+## Engineering and research standards
+See [Quantitative Research Standards](docs/QUANT_RESEARCH_STANDARDS.md), [SaaS Architecture](docs/SAAS_ARCHITECTURE.md), and [Release Quality Gates](docs/RELEASE_GATES.md).
 
-Play it here: https://shimrana00-ux.github.io/apex-stack/
+## Build and test
+The repository uses GitHub Actions to validate app entry points, directory coverage, inline JavaScript syntax, and browser smoke tests before publishing GitHub Pages. See `.github/workflows/pages.yml` and `scripts/smoke.mjs`.
+
+## Core links
+- Portfolio: https://shimrana00-ux.github.io/apex-stack/portfolio/
+- Repository: https://github.com/shimrana00-ux/apex-stack
+- Sitemap: https://shimrana00-ux.github.io/apex-stack/sitemap.xml
+
+## APEX STACK game
+The repository also contains APEX STACK, a precision tower-stacking game. Play: https://shimrana00-ux.github.io/apex-stack/
 
 MIT License.
