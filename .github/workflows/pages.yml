@@ -64,6 +64,8 @@ jobs:
           print(f'Validated 50 directory records, {len(apps)} independent apps and {len(all_pages)} total pages')
           PY
           for file in /tmp/*.js; do node --check "$file"; done
+      - name: Validate SEO routes and structured data
+        run: node scripts/seo-check.mjs
       - name: Install Playwright browser tests
         run: |
           npm install --no-save playwright@1.56.1
