@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timestamp Notes</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161c24; --panel2:#1c242f; --ink:#e9eef4; --muted:#94a3b3;
+    --line:#28313d; --accent:#4cc2ff; --accent-ink:#04222f; --warn:#ffb454;
+    --mono:ui-monospace,"SF Mono",Consolas,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px 16px 40px}
+  .wrap{max-width:1060px;margin:0 auto}
+  h1{margin:0;font-size:29px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);margin:6px 0 18px;line-height:1.5;max-width:680px}
+  .grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+  @media(max-width:840px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+  video,audio{width:100%;border-radius:10px;background:#000}
+  audio{margin-top:6px}
+  #stageEmpty{border:2px dashed var(--line);border-radius:10px;padding:38px 18px;text-align:center;
+    color:var(--muted);line-height:1.6}
+  .loadrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  input[type=text],input[type=url]{flex:1;min-width:180px;padding:9px 11px;border-radius:8px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:14px;font-family:inherit}
+  input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+  button{font-family:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);
+    color:var(--ink);border-radius:8px;padding:9px 14px;font-size:14px}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+  .controls .time{font-family:var(--mono);font-size:17px;margin-right:auto}
+  .controls select{padding:8px;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);font-family:inherit}
+  kbd{font-family:var(--mono);font-size:11px;background:var(--panel2);border:1px solid var(--line);
+    border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--muted)}
+  #sessionTitle{width:100%;margin-bottom:12px;font-size:16px;font-weight:600}
+  #noteText{width:100%;min-height:64px;resize:vertical;padding:10px 11px;border-radius:8px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink);
+    font-size:15px;font-family:inherit;line-height:1.5}
+  .addrow{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+  #stampPreview{font-family:var(--mono);color:var(--accent);font-size:15px}
+  #noteList{margin-top:16px;display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto}
+  .note{display:flex;gap:12px;padding:10px 12px;border:1px solid var(--line);
+    border-radius:10px;background:var(--panel2);align-items:flex-start}
+  .note .stamp{font-family:var(--mono);color:var(--accent);cursor:pointer;white-space:nowrap;
+    background:none;border:none;padding:1px 0;font-size:14px;font-weight:600}
+  .note .stamp:hover{text-decoration:underline}
+  .note p{margin:0;flex:1;line-height:1.5;font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+  .note .acts{display:flex;gap:2px}
+  .note .acts button{padding:2px 7px;font-size:13px;border:none;background:none;color:var(--muted)}
+  .note .acts button:hover{color:var(--ink)}
+  .empty{color:var(--muted);text-align:center;padding:22px 10px;font-size:14px;line-height:1.6}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center}
+  #count{color:var(--muted);font-size:13px;margin-left:auto}
+  .manual{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+  .manual input{flex:0 0 110px;min-width:0;font-family:var(--mono)}
+  .manual span{color:var(--muted);font-size:13px}
+  footer{margin-top:34px;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Timestamp <span>Notes</span></h1>
+  <p class="sub">Watch or listen, tap one button, and the note is pinned to that exact
+     moment. Click any timestamp later to jump straight back to it. Handy for lectures,
+     interviews, podcasts, and game film.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Media</h2>
+      <div id="stage">
+        <div id="stageEmpty">No media loaded yet.<br>
+          Pick a file from your device, or paste a direct link to an mp4 / mp3.</div>
+      </div>
+      <div class="loadrow">
+        <button id="pickBtn">Choose a file...</button>
+        <input type="file" id="picker" accept="video/*,audio/*" hidden>
+        <input type="url" id="urlInput" placeholder="https://example.com/lecture.mp4">
+        <button id="loadUrlBtn">Load link</button>
+      </div>
+      <div class="controls">
+        <span class="time" id="clock">0:00 / 0:00</span>
+        <button id="back10" title="Back 10 seconds">&laquo; 10s</button>
+        <button id="playBtn" disabled>Play</button>
+        <button id="fwd10" title="Forward 10 seconds">10s &raquo;</button>
+        <select id="speed" title="Playback speed">
+          <option value="0.5">0.5x</option>
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+        </select>
+      </div>
+      <p style="color:var(--muted);font-size:13px;line-height:1.7;margin:12px 0 0">
+        Shortcuts: <kbd>Space</kbd> play / pause &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd>
+        skip 5s &middot; <kbd>N</kbd> jump to the note box</p>
+      <div class="manual">
+        <span>No media handy? Add a note at</span>
+        <input type="text" id="manualTime" placeholder="12:34">
+        <button id="manualBtn">Use this time</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Notes</h2>
+      <input type="text" id="sessionTitle" placeholder="Session title, e.g. Econ lecture 12">
+      <textarea id="noteText" placeholder="Write the note, then pin it to the current moment..."></textarea>
+      <div class="addrow">
+        <button class="primary" id="addBtn">Pin note at <span id="stampPreview">0:00</span></button>
+        <span style="color:var(--muted);font-size:13px">or press <kbd>Ctrl</kbd>+<kbd>Enter</kbd></span>
+      </div>
+      <div id="noteList"></div>
+      <div class="toolbar">
+        <button id="exportBtn">Export Markdown</button>
+        <button id="copyBtn">Copy Markdown</button>
+        <button id="clearBtn">Clear notes</button>
+        <span id="count"></span>
+      </div>
+    </div>
+  </div>
+
+  <footer>Built by Shimran Alam</footer>
+</div>
+
+<script>
+"use strict";
+
+var KEY = "timestamp-notes-v1";
+var media = null;          // the <video> or <audio> element, once loaded
+var pendingStamp = null;   // manual time override, in seconds
+var state = load();        // {title, notes:[{id, seconds, text}]}
+
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {title:"", notes:[]};
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+function esc(s){
+  return s.replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+// seconds -> 1:02:03 or 2:03
+function fmt(total){
+  total = Math.max(0, Math.floor(total || 0));
+  var h = Math.floor(total/3600), m = Math.floor(total%3600/60), s = total%60;
+  var mm = h ? String(m).padStart(2,"0") : String(m);
+  return (h ? h + ":" : "") + mm + ":" + String(s).padStart(2,"0");
+}
+// "12:34" or "1:02:03" or plain seconds -> seconds, or null
+function parseTime(str){
+  var parts = String(str).trim().split(":").map(Number);
+  if(!parts.length || parts.some(isNaN)) return null;
+  return parts.reduce(function(acc, n){ return acc*60 + n; }, 0);
+}
+
+function currentSeconds(){
+  if(pendingStamp != null) return pendingStamp;
+  return media ? media.currentTime : 0;
+}
+
+// ---- media loading ----------------------------------------------------------
+function mount(src, isAudio, label){
+  var stage = document.getElementById("stage");
+  stage.innerHTML = "";
+  media = document.createElement(isAudio ? "audio" : "video");
+  media.controls = true;
+  media.src = src;
+  media.playbackRate = parseFloat(document.getElementById("speed").value);
+  stage.appendChild(media);
+  document.getElementById("playBtn").disabled = false;
+  if(label && !state.title){
+    state.title = label.replace(/\.[^.]+$/, "");
+    document.getElementById("sessionTitle").value = state.title;
+    save();
+  }
+  media.addEventListener("timeupdate", tick);
+  media.addEventListener("loadedmetadata", tick);
+  media.addEventListener("play", tick);
+  media.addEventListener("pause", tick);
+  tick();
+}
+function tick(){
+  var now = media ? media.currentTime : 0;
+  var dur = media && isFinite(media.duration) ? media.duration : 0;
+  document.getElementById("clock").textContent = fmt(now) + " / " + fmt(dur);
+  document.getElementById("playBtn").textContent =
+    media && !media.paused ? "Pause" : "Play";
+  document.getElementById("stampPreview").textContent = fmt(currentSeconds());
+}
+
+document.getElementById("pickBtn").onclick = function(){
+  document.getElementById("picker").click();
+};
+document.getElementById("picker").addEventListener("change", function(e){
+  var file = e.target.files[0];
+  if(!file) return;
+  pendingStamp = null;
+  mount(URL.createObjectURL(file), file.type.indexOf("audio") === 0, file.name);
+});
+document.getElementById("loadUrlBtn").onclick = function(){
+  var url = document.getElementById("urlInput").value.trim();
+  if(!url) return;
+  pendingStamp = null;
+  var isAudio = /\.(mp3|wav|ogg|m4a|flac)(\?|$)/i.test(url);
+  mount(url, isAudio, decodeURIComponent(url.split("/").pop().split("?")[0]));
+};
+
+document.getElementById("playBtn").onclick = togglePlay;
+function togglePlay(){
+  if(!media) return;
+  if(media.paused) media.play(); else media.pause();
+}
+function seekBy(delta){
+  if(!media) return;
+  media.currentTime = Math.min(Math.max(0, media.currentTime + delta),
+    isFinite(media.duration) ? media.duration : Infinity);
+  tick();
+}
+document.getElementById("back10").onclick = function(){ seekBy(-10); };
+document.getElementById("fwd10").onclick = function(){ seekBy(10); };
+document.getElementById("speed").addEventListener("change", function(e){
+  if(media) media.playbackRate = parseFloat(e.target.value);
+});
+
+document.getElementById("manualBtn").onclick = function(){
+  var secs = parseTime(document.getElementById("manualTime").value);
+  if(secs == null){
+    alert("Use a time like 12:34 or 1:02:03.");
+    return;
+  }
+  pendingStamp = secs;
+  tick();
+  document.getElementById("noteText").focus();
+};
+
+// ---- notes ------------------------------------------------------------------
+function renderNotes(){
+  var list = document.getElementById("noteList");
+  var sorted = state.notes.slice().sort(function(a,b){ return a.seconds - b.seconds; });
+  document.getElementById("count").textContent =
+    sorted.length + (sorted.length === 1 ? " note" : " notes");
+  if(!sorted.length){
+    list.innerHTML = '<div class="empty">No notes yet.<br>Play something, hear a good bit, pin it.</div>';
+    return;
+  }
+  list.innerHTML = sorted.map(function(n){
+    return '<div class="note">' +
+      '<button class="stamp" data-seek="' + n.seconds + '" title="Jump to this moment">' +
+        fmt(n.seconds) + "</button>" +
+      "<p>" + esc(n.text) + "</p>" +
+      '<div class="acts">' +
+        '<button data-edit="' + n.id + '" title="Edit">edit</button>' +
+        '<button data-del="' + n.id + '" title="Delete">&times;</button>' +
+      "</div></div>";
+  }).join("");
+}
+
+function addNote(){
+  var box = document.getElementById("noteText");
+  var text = box.value.trim();
+  if(!text){ box.focus(); return; }
+  state.notes.push({
+    id:"n" + Date.now().toString(36),
+    seconds: Math.floor(currentSeconds()),
+    text: text
+  });
+  box.value = "";
+  pendingStamp = null;
+  save(); renderNotes(); tick(); box.focus();
+}
+document.getElementById("addBtn").onclick = addNote;
+document.getElementById("noteText").addEventListener("keydown", function(e){
+  if(e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); addNote(); }
+});
+document.getElementById("sessionTitle").addEventListener("input", function(e){
+  state.title = e.target.value; save();
+});
+
+document.getElementById("noteList").addEventListener("click", function(e){
+  var seek = e.target.closest("[data-seek]");
+  if(seek){
+    if(media){
+      media.currentTime = parseFloat(seek.dataset.seek);
+      media.play();
+    }else{
+      alert("Load the media first, then timestamps can jump you to the moment.");
+    }
+    return;
+  }
+  var del = e.target.closest("[data-del]");
+  if(del){
+    state.notes = state.notes.filter(function(n){ return n.id !== del.dataset.del; });
+    save(); renderNotes(); return;
+  }
+  var edit = e.target.closest("[data-edit]");
+  if(edit){
+    var note = state.notes.find(function(n){ return n.id === edit.dataset.edit; });
+    if(!note) return;
+    var next = prompt("Edit note at " + fmt(note.seconds) + ":", note.text);
+    if(next != null && next.trim()){
+      note.text = next.trim();
+      save(); renderNotes();
+    }
+  }
+});
+
+// ---- export -------------------------------------------------------------------
+function toMarkdown(){
+  var title = state.title.trim() || "Timestamp notes";
+  var lines = ["# " + title, ""];
+  state.notes.slice()
+    .sort(function(a,b){ return a.seconds - b.seconds; })
+    .forEach(function(n){ lines.push("- **" + fmt(n.seconds) + "** " + n.text); });
+  return lines.join("\n") + "\n";
+}
+document.getElementById("exportBtn").onclick = function(){
+  if(!state.notes.length){ alert("No notes to export yet."); return; }
+  var name = (state.title.trim() || "timestamp-notes").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "timestamp-notes";
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([toMarkdown()], {type:"text/markdown"}));
+  a.download = name + ".md";
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 500);
+};
+document.getElementById("copyBtn").onclick = function(){
+  if(!state.notes.length){ alert("No notes to copy yet."); return; }
+  var btn = this;
+  navigator.clipboard.writeText(toMarkdown()).then(function(){
+    btn.textContent = "Copied";
+    setTimeout(function(){ btn.textContent = "Copy Markdown"; }, 1400);
+  }).catch(function(){ alert("Copy was blocked by the browser. Use Export instead."); });
+};
+document.getElementById("clearBtn").onclick = function(){
+  if(!state.notes.length) return;
+  if(confirm("Delete all " + state.notes.length + " notes for this session?")){
+    state.notes = [];
+    save(); renderNotes();
+  }
+};
+
+// ---- keyboard -------------------------------------------------------------------
+document.addEventListener("keydown", function(e){
+  var tag = (e.target.tagName || "").toLowerCase();
+  if(tag === "input" || tag === "textarea" || tag === "select") return;
+  if(e.code === "Space"){ e.preventDefault(); togglePlay(); }
+  else if(e.key === "ArrowLeft") seekBy(-5);
+  else if(e.key === "ArrowRight") seekBy(5);
+  else if(e.key.toLowerCase() === "n"){
+    e.preventDefault();
+    document.getElementById("noteText").focus();
+  }
+});
+
+// keep the pin button honest even while paused on a manual stamp
+setInterval(tick, 500);
+
+document.getElementById("sessionTitle").value = state.title || "";
+renderNotes();
+tick();
+</script>
+</body>
+</html>
