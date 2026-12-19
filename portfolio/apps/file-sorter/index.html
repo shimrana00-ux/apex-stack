@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File Sorter - bulk rename planner</title>
+<style>
+  :root{
+    --bg:#101418; --panel:#171d24; --panel2:#1d252f; --ink:#e8edf2; --muted:#93a1b0;
+    --line:#2a343f; --accent:#ffb454; --accent-ink:#241703; --good:#5fd08a; --bad:#ff7a6b;
+    --mono:ui-monospace,"SF Mono",Consolas,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:26px 16px 40px}
+  .wrap{max-width:1020px;margin:0 auto}
+  h1{margin:0;font-size:30px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);margin:6px 0 20px;max-width:640px;line-height:1.5}
+  #drop{border:2px dashed var(--line);border-radius:14px;padding:34px 20px;text-align:center;
+    background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s}
+  #drop:hover,#drop.over{border-color:var(--accent);background:var(--panel2)}
+  #drop b{font-size:18px}
+  #drop p{color:var(--muted);margin:6px 0 0;font-size:14px}
+  .grid{display:grid;grid-template-columns:300px 1fr;gap:16px;margin-top:16px;align-items:start}
+  @media(max-width:780px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+  label:first-of-type{margin-top:0}
+  input[type=text],select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);font-size:14px;font-family:inherit}
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1}
+  .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin-top:14px;cursor:pointer}
+  .check input{width:16px;height:16px;accent-color:var(--accent)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{ text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;
+    letter-spacing:.08em;padding:6px 8px;border-bottom:1px solid var(--line)}
+  td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-all}
+  td.old{font-family:var(--mono);color:var(--muted)}
+  td.new{font-family:var(--mono)}
+  td.new .changed{color:var(--accent)}
+  td.size,td.type{color:var(--muted);white-space:nowrap}
+  tr.clash td.new{color:var(--bad)}
+  .empty{color:var(--muted);text-align:center;padding:28px 10px;font-size:14px;line-height:1.6}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+  button{font-family:inherit;cursor:pointer;border-radius:8px;padding:9px 14px;font-size:14px;
+    border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  #summary{color:var(--muted);font-size:13px;margin-left:auto}
+  #summary .warn{color:var(--bad);font-weight:600}
+  .note{color:var(--muted);font-size:13px;line-height:1.6;margin-top:14px}
+  .note code{font-family:var(--mono);background:var(--panel2);padding:1px 5px;border-radius:4px}
+  footer{margin-top:36px;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>File <span>Sorter</span></h1>
+  <p class="sub">Plan a bulk rename before you touch a single file. Drop files in,
+     set your rules, check the preview, then download a script that does the renaming
+     in the folder where the files live. Nothing is uploaded anywhere.</p>
+
+  <div id="drop" role="button" tabindex="0">
+    <b>Drop files here, or click to pick them</b>
+    <p>Only the names, sizes, and types are read. The files themselves stay on your machine.</p>
+    <input type="file" id="picker" multiple hidden>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Rename rules</h2>
+      <label for="prefix">Prefix</label>
+      <input type="text" id="prefix" placeholder="e.g. vacation-">
+      <label for="suffix">Suffix (before the extension)</label>
+      <input type="text" id="suffix" placeholder="e.g. -final">
+      <div class="row">
+        <div>
+          <label for="find">Find</label>
+          <input type="text" id="find" placeholder="IMG_">
+        </div>
+        <div>
+          <label for="replace">Replace with</label>
+          <input type="text" id="replace" placeholder="">
+        </div>
+      </div>
+      <label for="casing">Letter case</label>
+      <select id="casing">
+        <option value="keep">Leave as is</option>
+        <option value="lower">lowercase</option>
+        <option value="upper">UPPERCASE</option>
+        <option value="title">Title Case</option>
+        <option value="slug">slug-with-dashes</option>
+      </select>
+      <label for="numbering">Numbering</label>
+      <select id="numbering">
+        <option value="none">No numbers</option>
+        <option value="end">Add 001, 002... at the end</option>
+        <option value="start">Add 001, 002... at the start</option>
+        <option value="only">Number only (001, 002...)</option>
+      </select>
+      <label for="sortBy">Sort the list by</label>
+      <select id="sortBy">
+        <option value="name">Name</option>
+        <option value="size">Size (smallest first)</option>
+        <option value="type">Type, then name</option>
+        <option value="added">Order added</option>
+      </select>
+      <label class="check"><input type="checkbox" id="spaces"> Turn spaces into underscores</label>
+      <label class="check"><input type="checkbox" id="lowerExt" checked> Lowercase the extension</label>
+    </div>
+
+    <div class="card">
+      <h2>Preview</h2>
+      <div id="tableWrap">
+        <div class="empty">No files yet.<br>Tip: try it with a folder of photos named
+          <span style="font-family:var(--mono)">IMG_2041.jpg</span> and friends.</div>
+      </div>
+      <div class="toolbar">
+        <button class="primary" id="dlSh" disabled>Download rename script (.sh)</button>
+        <button id="dlBat" disabled>Windows (.bat)</button>
+        <button id="dlCsv" disabled>CSV list</button>
+        <button id="clear" disabled>Clear</button>
+        <span id="summary"></span>
+      </div>
+      <p class="note">Run the script from inside the folder that holds the files:
+        <code>bash rename-files.sh</code> on Mac/Linux, or double-click the
+        <code>.bat</code> on Windows. The script skips any name that would overwrite
+        an existing file, and it prints each rename as it goes.</p>
+    </div>
+  </div>
+
+  <footer>Built by Shimran Alam</footer>
+</div>
+
+<script>
+"use strict";
+
+var files = []; // {name, size, type}
+var FIELDS = ["prefix","suffix","find","replace","casing","numbering","sortBy"];
+var CHECKS = ["spaces","lowerExt"];
+var SETTINGS_KEY = "file-sorter-rules-v1";
+
+// ---- restore the last-used rules -------------------------------------------
+try{
+  var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+  FIELDS.forEach(function(id){ if(saved[id] != null) document.getElementById(id).value = saved[id]; });
+  CHECKS.forEach(function(id){ if(saved[id] != null) document.getElementById(id).checked = saved[id]; });
+}catch(e){}
+
+function rules(){
+  var r = {};
+  FIELDS.forEach(function(id){ r[id] = document.getElementById(id).value; });
+  CHECKS.forEach(function(id){ r[id] = document.getElementById(id).checked; });
+  try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(r)); }catch(e){}
+  return r;
+}
+
+// ---- the rename itself ------------------------------------------------------
+function splitName(name){
+  var dot = name.lastIndexOf(".");
+  if(dot <= 0) return {base:name, ext:""};
+  return {base:name.slice(0,dot), ext:name.slice(dot)};
+}
+
+function newName(file, index, r){
+  var parts = splitName(file.name);
+  var base = parts.base, ext = parts.ext;
+
+  if(r.find) base = base.split(r.find).join(r.replace);
+  if(r.spaces) base = base.replace(/\s+/g, "_");
+
+  if(r.casing === "lower") base = base.toLowerCase();
+  else if(r.casing === "upper") base = base.toUpperCase();
+  else if(r.casing === "title")
+    base = base.toLowerCase().replace(/(^|[\s_-])(\S)/g, function(m,p,c){ return p + c.toUpperCase(); });
+  else if(r.casing === "slug")
+    base = base.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+
+  var num = String(index+1).padStart(3,"0");
+  if(r.numbering === "only") base = num;
+  else if(r.numbering === "end") base = base + "-" + num;
+  else if(r.numbering === "start") base = num + "-" + base;
+
+  base = r.prefix + base + r.suffix;
+  if(r.lowerExt) ext = ext.toLowerCase();
+  return (base || "unnamed") + ext;
+}
+
+function sortedFiles(r){
+  var list = files.slice();
+  if(r.sortBy === "name") list.sort(function(a,b){ return a.name.localeCompare(b.name, undefined, {numeric:true}); });
+  else if(r.sortBy === "size") list.sort(function(a,b){ return a.size - b.size; });
+  else if(r.sortBy === "type") list.sort(function(a,b){
+    return splitName(a.name).ext.localeCompare(splitName(b.name).ext) ||
+           a.name.localeCompare(b.name, undefined, {numeric:true});
+  });
+  return list;
+}
+
+function plan(){
+  var r = rules();
+  var rows = sortedFiles(r).map(function(f, i){
+    return {from:f.name, to:newName(f, i, r), size:f.size, type:f.type};
+  });
+  // flag duplicate targets so nobody overwrites a file by accident
+  var seen = {};
+  rows.forEach(function(row){ seen[row.to] = (seen[row.to] || 0) + 1; });
+  rows.forEach(function(row){ row.clash = seen[row.to] > 1; });
+  return rows;
+}
+
+// ---- rendering --------------------------------------------------------------
+function esc(s){
+  return s.replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function prettySize(n){
+  if(n == null) return "-";
+  if(n < 1024) return n + " B";
+  if(n < 1024*1024) return (n/1024).toFixed(1) + " KB";
+  return (n/1024/1024).toFixed(1) + " MB";
+}
+
+function render(){
+  var rows = plan();
+  var wrap = document.getElementById("tableWrap");
+  var has = rows.length > 0;
+  ["dlSh","dlBat","dlCsv","clear"].forEach(function(id){
+    document.getElementById(id).disabled = !has;
+  });
+  if(!has){
+    wrap.innerHTML = '<div class="empty">No files yet.<br>Drop some in above to see the preview.</div>';
+    document.getElementById("summary").textContent = "";
+    return;
+  }
+  var changed = rows.filter(function(r){ return r.from !== r.to; }).length;
+  var clashes = rows.filter(function(r){ return r.clash; }).length;
+  wrap.innerHTML = "<table><thead><tr><th>Current name</th><th>New name</th>" +
+    "<th>Size</th></tr></thead><tbody>" +
+    rows.map(function(r){
+      return '<tr class="' + (r.clash ? "clash" : "") + '">' +
+        '<td class="old">' + esc(r.from) + "</td>" +
+        '<td class="new">' + (r.from === r.to ? esc(r.to)
+            : '<span class="changed">' + esc(r.to) + "</span>") + "</td>" +
+        '<td class="size">' + prettySize(r.size) + "</td></tr>";
+    }).join("") + "</tbody></table>";
+  document.getElementById("summary").innerHTML =
+    rows.length + " files, " + changed + " renamed" +
+    (clashes ? ' &middot; <span class="warn">' + clashes + " name clashes</span>" : "");
+}
+
+// ---- downloads ---------------------------------------------------------------
+function download(filename, text){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type:"text/plain"}));
+  a.download = filename;
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 500);
+}
+function shQuote(s){ return "'" + s.replace(/'/g, "'\\''") + "'"; }
+
+document.getElementById("dlSh").onclick = function(){
+  var lines = ["#!/usr/bin/env bash",
+    "# Rename plan made with File Sorter. Run inside the folder with the files.",
+    "set -u", ""];
+  plan().forEach(function(r){
+    if(r.from === r.to) return;
+    lines.push("if [ -e " + shQuote(r.to) + " ]; then echo " +
+      shQuote("skip (already exists): " + r.to) +
+      "; else mv -v -- " + shQuote(r.from) + " " + shQuote(r.to) + "; fi");
+  });
+  download("rename-files.sh", lines.join("\n") + "\n");
+};
+document.getElementById("dlBat").onclick = function(){
+  var lines = ["@echo off",
+    "rem Rename plan made with File Sorter. Run inside the folder with the files."];
+  plan().forEach(function(r){
+    if(r.from === r.to) return;
+    var from = r.from.replace(/"/g,'""'), to = r.to.replace(/"/g,'""');
+    lines.push('if exist "' + to + '" (echo skip, already exists: ' + to +
+      ') else (ren "' + from + '" "' + to + '" && echo ' + from + " -^> " + to + ")");
+  });
+  lines.push("pause");
+  download("rename-files.bat", lines.join("\r\n") + "\r\n");
+};
+document.getElementById("dlCsv").onclick = function(){
+  var csv = "old name,new name,size bytes\n" + plan().map(function(r){
+    return [r.from, r.to, r.size].map(function(v){
+      return '"' + String(v).replace(/"/g,'""') + '"';
+    }).join(",");
+  }).join("\n");
+  download("rename-plan.csv", csv + "\n");
+};
+document.getElementById("clear").onclick = function(){ files = []; render(); };
+
+// ---- getting files in ---------------------------------------------------------
+function addFiles(list){
+  Array.prototype.forEach.call(list, function(f){
+    files.push({name:f.name, size:f.size, type:f.type});
+  });
+  render();
+}
+var drop = document.getElementById("drop");
+var picker = document.getElementById("picker");
+drop.addEventListener("click", function(){ picker.click(); });
+drop.addEventListener("keydown", function(e){
+  if(e.key === "Enter" || e.key === " "){ e.preventDefault(); picker.click(); }
+});
+picker.addEventListener("change", function(){ addFiles(picker.files); picker.value = ""; });
+["dragover","dragenter"].forEach(function(ev){
+  drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+});
+drop.addEventListener("drop", function(e){ addFiles(e.dataTransfer.files); });
+
+FIELDS.concat(CHECKS).forEach(function(id){
+  document.getElementById(id).addEventListener("input", render);
+  document.getElementById(id).addEventListener("change", render);
+});
+
+render();
+</script>
+</body>
+</html>
