@@ -6,4 +6,6 @@ Precision tower stacking game by Shimran Alam. Tap, click, or press Space to dro
 
 Modes: Endless and Daily Challenge. Best score saved locally. Sound toggle included.
 
-Open index.html to play. MIT License.
+Play it here: https://shimrana00-ux.github.io/apex-stack/
+
+MIT License.
