@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quote Builder — home-services estimates in minutes</title>
+<style>
+:root{--bg:#f4f1ea;--panel:#fffdf8;--line:#e0d8c8;--txt:#26211a;--mut:#7a7163;--acc:#b3540a;--good:#2e7d32}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 44px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+h1{margin:0;font-size:26px;letter-spacing:-.5px}.sub{color:var(--mut);margin:2px 0 0}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 16px;cursor:pointer;font-size:14px}
+button:hover{border-color:var(--acc)}button.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}@media(max-width:920px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:18px 0 10px}h2:first-child{margin-top:0}
+label{font-size:12.5px;color:var(--mut);display:block;margin:10px 0 4px}
+input,textarea,select{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:14.5px;font-family:inherit;outline:0;background:#fff}
+input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.line{display:grid;grid-template-columns:1fr 64px 92px 84px 32px;gap:8px;align-items:center;margin-bottom:8px}
+.line .amt{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.line button{padding:6px 0;color:#b42318}
+input[type=range]{padding:0}
+.sliderRow{display:grid;grid-template-columns:1fr 84px;gap:12px;align-items:center}
+#preview table{width:100%;border-collapse:collapse;margin:12px 0;font-variant-numeric:tabular-nums}
+#preview th{text-align:left;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line);padding:6px 4px}
+#preview td{padding:8px 4px;border-bottom:1px solid #efe9db}
+.r{text-align:right}.mut{color:var(--mut)}
+.totals{max-width:320px;margin-left:auto;font-variant-numeric:tabular-nums}
+.totals div{display:flex;justify-content:space-between;padding:3px 0}
+.totals .grand{font-size:20px;font-weight:700;border-top:2px solid var(--txt);margin-top:8px;padding-top:10px}
+#marginNote{margin-top:14px;background:#f0f7ee;border:1px solid #cfe3cb;color:var(--good);border-radius:8px;padding:10px 14px;font-size:14px}
+@media print{body{background:#fff}.wrap{padding:0}header,.editor{display:none!important}
+.grid{grid-template-columns:1fr}.card{border:0;padding:0}#marginNote{display:none!important}}
+</style></head><body><div class="wrap">
+<header><div><h1>Quote Builder</h1><p class="sub">Price a home-services job — labor, materials, markup — and hand the customer a clean printable quote.</p></div>
+<div style="display:flex;gap:8px"><button id="newQuote">New quote</button>
+<button class="primary" onclick="window.print()">Print / Save PDF</button></div></header>
+
+<div class="grid">
+<section class="card editor">
+<h2>Job</h2>
+<div class="row"><div><label>Your business</label><input id="biz" placeholder="Hudson Home Services"></div>
+<div><label>Customer</label><input id="customer" placeholder="Jane Alvarez"></div></div>
+<div class="row"><div><label>Job type</label><select id="jobType">
+<option>Plumbing</option><option>Electrical</option><option>HVAC</option><option>Carpentry</option>
+<option>Painting</option><option>Roofing</option><option>Landscaping</option><option>Handyman</option>
+<option>Cleaning</option><option>Other</option></select></div>
+<div><label>Quote #</label><input id="num"></div></div>
+<label>Job description</label><textarea id="desc" rows="2" placeholder="Replace kitchen faucet, supply lines, and shutoff valves."></textarea>
+<div class="row"><div><label>Quote date</label><input id="date" type="date"></div>
+<div><label>Valid for (days)</label><input id="valid" type="number" min="1" value="30"></div></div>
+
+<h2>Labor</h2><div id="labor"></div><button id="addLabor">+ Add labor</button>
+<h2>Materials</h2><div id="materials"></div><button id="addMat">+ Add material</button>
+
+<h2>Pricing</h2>
+<label>Markup on cost — <b id="markupEcho"></b></label>
+<div class="sliderRow"><input id="markup" type="range" min="0" max="100" step="1" value="25">
+<input id="markupNum" type="number" min="0" max="300" value="25"></div>
+<div class="row"><div><label>Tax % (on materials)</label><input id="tax" type="number" step="0.01" min="0" value="8"></div>
+<div><label>Deposit due %</label><input id="deposit" type="number" min="0" max="100" value="30"></div></div>
+<label>Terms</label><textarea id="terms" rows="2">Deposit due at booking, balance on completion. Workmanship guaranteed for 1 year.</textarea>
+<p class="mut" style="font-size:13px">Saved automatically in this browser.</p>
+</section>
+
+<section class="card" id="preview"></section>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+const money=n=>'$'+n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const FIELDS=['biz','customer','jobType','num','desc','date','valid','tax','deposit','terms'];
+let labor=[{desc:'Plumber — 2 hrs',qty:2,rate:95}];
+let materials=[{desc:'Kitchen faucet',qty:1,rate:189},{desc:'Supply lines & valves',qty:1,rate:42}];
+function renderLines(elId,arr){
+  const el=$(elId); el.innerHTML='';
+  arr.forEach((it,i)=>{
+    const d=document.createElement('div'); d.className='line';
+    d.innerHTML='<input placeholder="Description" value="'+esc(it.desc).replace(/"/g,'&quot;')+'">'+
+      '<input type="number" min="0" step="any" value="'+it.qty+'" title="Qty / hours">'+
+      '<input type="number" min="0" step="any" value="'+it.rate+'" title="Rate / cost">'+
+      '<span class="amt">'+money(it.qty*it.rate)+'</span><button aria-label="Remove">×</button>';
+    const [desc,qty,rate]=d.querySelectorAll('input');
+    desc.oninput=()=>{it.desc=desc.value;update();};
+    qty.oninput=()=>{it.qty=+qty.value||0;d.querySelector('.amt').textContent=money(it.qty*it.rate);update();};
+    rate.oninput=()=>{it.rate=+rate.value||0;d.querySelector('.amt').textContent=money(it.qty*it.rate);update();};
+    d.querySelector('button').onclick=()=>{arr.splice(i,1);renderLines(elId,arr);update();};
+    el.appendChild(d);
+  });
+}
+const sum=a=>a.reduce((s,it)=>s+it.qty*it.rate,0);
+function calc(){
+  const laborCost=sum(labor), matCost=sum(materials), cost=laborCost+matCost;
+  const markupPct=+$('markupNum').value||0;
+  const markupAmt=cost*markupPct/100;
+  const taxAmt=matCost*((+$('tax').value||0)/100);
+  const total=cost+markupAmt+taxAmt;
+  const deposit=total*((+$('deposit').value||0)/100);
+  const margin=total>0?(markupAmt/total)*100:0;
+  return {laborCost,matCost,cost,markupPct,markupAmt,taxAmt,total,deposit,balance:total-deposit,margin};
+}
+function fmtDate(v){if(!v)return '—';return new Date(v+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});}
+function update(){
+  $('markupEcho').textContent=($('markupNum').value||0)+'%';
+  const c=calc();
+  const validUntil=$('date').value?fmtDate(new Date(new Date($('date').value+'T12:00:00').getTime()+(+$('valid').value||30)*864e5).toISOString().slice(0,10)):'—';
+  const rows=a=>a.filter(it=>it.desc||it.rate).map(it=>'<tr><td>'+esc(it.desc||'—')+'</td><td class="r">'+it.qty+
+    '</td><td class="r">'+money(it.rate)+'</td><td class="r">'+money(it.qty*it.rate)+'</td></tr>').join('');
+  $('preview').innerHTML=
+   '<div style="display:flex;justify-content:space-between;border-bottom:3px solid var(--acc);padding-bottom:14px;margin-bottom:16px">'+
+   '<div><div style="font-size:20px;font-weight:700">'+esc($('biz').value||'Your Business')+'</div>'+
+   '<div class="mut">'+esc($('jobType').value)+' estimate</div></div>'+
+   '<div style="text-align:right"><div style="font-size:24px;font-weight:700;color:var(--acc)">QUOTE</div>'+
+   '<div class="mut">#'+esc($('num').value)+'<br>'+fmtDate($('date').value)+'<br>Valid until '+validUntil+'</div></div></div>'+
+   '<div class="mut" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Prepared for</div>'+
+   '<div style="font-weight:600">'+esc($('customer').value||'Customer name')+'</div>'+
+   ($('desc').value?'<p>'+esc($('desc').value)+'</p>':'')+
+   (labor.length?'<h2>Labor</h2><table><tr><th>Description</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>'+rows(labor)+'</table>':'')+
+   (materials.length?'<h2>Materials</h2><table><tr><th>Description</th><th class="r">Qty</th><th class="r">Cost</th><th class="r">Amount</th></tr>'+rows(materials)+'</table>':'')+
+   '<div class="totals">'+
+   '<div><span>Labor</span><span>'+money(c.laborCost)+'</span></div>'+
+   '<div><span>Materials</span><span>'+money(c.matCost)+'</span></div>'+
+   '<div><span>Markup ('+c.markupPct+'%)</span><span>'+money(c.markupAmt)+'</span></div>'+
+   (c.taxAmt?'<div><span>Tax on materials</span><span>'+money(c.taxAmt)+'</span></div>':'')+
+   '<div class="grand"><span>Total</span><span>'+money(c.total)+'</span></div>'+
+   '<div><span>Deposit due ('+($('deposit').value||0)+'%)</span><span>'+money(c.deposit)+'</span></div>'+
+   '<div><span>Balance on completion</span><span>'+money(c.balance)+'</span></div></div>'+
+   ($('terms').value?'<p class="mut" style="margin-top:18px">'+esc($('terms').value)+'</p>':'')+
+   '<div id="marginNote">Your take: '+money(c.markupAmt)+' markup on '+money(c.cost)+' cost = '+
+   c.margin.toFixed(1)+'% gross margin on the total. (This note does not print.)</div>';
+  const data={labor,materials,markup:$('markupNum').value};
+  FIELDS.forEach(f=>data[f]=$(f).value);
+  localStorage.setItem('quote-builder',JSON.stringify(data));
+}
+FIELDS.forEach(f=>$(f).addEventListener('input',update));
+$('markup').addEventListener('input',()=>{$('markupNum').value=$('markup').value;update();});
+$('markupNum').addEventListener('input',()=>{$('markup').value=Math.min(100,+$('markupNum').value||0);update();});
+$('addLabor').onclick=()=>{labor.push({desc:'',qty:1,rate:0});renderLines('labor',labor);update();};
+$('addMat').onclick=()=>{materials.push({desc:'',qty:1,rate:0});renderLines('materials',materials);update();};
+$('newQuote').onclick=()=>{ if(!confirm('Start a new quote? Customer and line items will clear.'))return;
+  $('customer').value='';$('desc').value='';labor=[{desc:'',qty:1,rate:0}];materials=[{desc:'',qty:1,rate:0}];
+  const n=parseInt(($('num').value||'').replace(/\D/g,''),10);
+  $('num').value='Q-'+String((isNaN(n)?2000:n)+1);
+  $('date').value=new Date().toISOString().slice(0,10);
+  renderLines('labor',labor);renderLines('materials',materials);update(); };
+try{ const s=JSON.parse(localStorage.getItem('quote-builder')||'null');
+  if(s){FIELDS.forEach(f=>{if(s[f]!==undefined)$(f).value=s[f];});
+    if(Array.isArray(s.labor))labor=s.labor; if(Array.isArray(s.materials))materials=s.materials;
+    if(s.markup!==undefined){$('markupNum').value=s.markup;$('markup').value=Math.min(100,+s.markup||0);}}
+}catch(e){}
+if(!$('num').value)$('num').value='Q-2001';
+if(!$('date').value)$('date').value=new Date().toISOString().slice(0,10);
+renderLines('labor',labor);renderLines('materials',materials);update();
+</script></body></html>

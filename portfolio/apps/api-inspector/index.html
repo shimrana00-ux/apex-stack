@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>API Inspector — inspect responses, generate mocks</title>
+<style>
+:root{--bg:#0d1512;--panel:#15211b;--line:#294036;--txt:#e4f0e8;--mut:#8fa89a;--acc:#35d0a5;--warn:#f0b429;--bad:#e5736b;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 22px 44px}
+h1{margin:0;font-size:27px;letter-spacing:-.5px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);margin:4px 0 22px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 12px}
+label{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);display:block;margin:12px 0 6px}
+label:first-of-type{margin-top:0}
+input,select,textarea{width:100%;background:#0a100d;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:10px 12px;font-family:var(--mono);font-size:14px;outline:0}
+input:focus,textarea:focus,select:focus{border-color:var(--acc)}
+textarea{min-height:170px;resize:vertical;line-height:1.55}
+.row{display:flex;gap:10px}.row>*{flex:1}.row .narrow{flex:0 0 150px}
+button{background:#0a100d;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px 15px;cursor:pointer;font-size:14px}
+button:hover{border-color:var(--acc)}button.primary{background:var(--acc);color:#06231a;border-color:var(--acc);font-weight:600}
+#statusBadge{display:inline-block;font-family:var(--mono);font-weight:700;font-size:20px;padding:6px 16px;border-radius:8px;background:#0a100d;border:1px solid var(--line)}
+.ok{color:var(--acc)}.redir{color:#6ec3ff}.client{color:var(--warn)}.server{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13px;word-break:break-all}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500;white-space:nowrap}
+@media(max-width:560px){.wrap{width:100%;max-width:100%;padding:20px 14px 36px;overflow-x:clip}.grid,.grid>* ,.card,.row{min-width:0;max-width:100%}.row{flex-wrap:wrap}.row>*{min-width:0;flex:1 1 120px}.row .narrow{flex:1 1 120px}pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}table{table-layout:fixed;overflow-wrap:anywhere}td{overflow-wrap:anywhere}}
+pre{background:#0a100d;border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font-family:var(--mono);font-size:13.5px;line-height:1.6;max-height:460px;margin:0}
+.k{color:#7cc7ff}.s{color:#a5d6a7}.n{color:#f0b429}.b{color:#c792ea}
+.stat{display:flex;gap:22px;flex-wrap:wrap;font-family:var(--mono);font-size:13.5px;color:var(--mut);margin-top:12px}
+.stat b{color:var(--txt)}
+#err{display:none;background:#3a1d1a;border:1px solid #6e352e;color:#ffb4ac;border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:13.5px;margin-top:12px}
+</style></head><body><div class="wrap">
+<h1>API <span>Inspector</span></h1>
+<p class="sub">Paste a raw HTTP response (or just the JSON body) to see status, headers, and body laid out cleanly — or generate a realistic mock response for testing.</p>
+
+<div class="grid">
+<div class="card"><h2>Inspect a response</h2>
+<label for="raw">Raw response or JSON body</label>
+<textarea id="raw" spellcheck="false" placeholder="HTTP/1.1 200 OK&#10;Content-Type: application/json&#10;&#10;{&quot;id&quot;: 42}"></textarea>
+<div class="row" style="margin-top:14px">
+<button class="primary" id="inspect">Inspect</button>
+<button id="sample">Load sample 200</button>
+<button id="sampleErr">Load sample 404</button>
+</div>
+<div id="err"></div>
+</div>
+
+<div class="card"><h2>Generate a mock response</h2>
+<div class="row">
+<div class="narrow"><label for="mStatus">Status</label><select id="mStatus">
+<option>200</option><option>201</option><option>204</option><option>301</option><option>400</option>
+<option>401</option><option>403</option><option>404</option><option>422</option><option>429</option><option>500</option>
+</select></div>
+<div><label for="mKind">Body type</label><select id="mKind">
+<option value="user">User object</option><option value="list">List of items</option>
+<option value="order">Order</option><option value="error">Error</option><option value="empty">Empty</option>
+</select></div>
+</div>
+<label for="mDelay">Simulated delay (ms, shown in headers)</label>
+<input id="mDelay" type="number" value="120" min="0" max="10000">
+<div class="row" style="margin-top:14px">
+<button class="primary" id="gen">Generate mock</button>
+<button id="copyMock">Copy mock</button>
+</div>
+<p style="color:var(--mut);font-size:13px;margin:12px 0 0">Mocks use fresh random IDs and timestamps each time, so they behave like a real endpoint's output in tests and demos.</p>
+</div>
+</div>
+
+<div class="card"><h2>Result</h2>
+<div id="statusBadge">—</div> <span id="statusText" style="color:var(--mut);margin-left:8px"></span>
+<div class="stat" id="stats"></div>
+<div class="grid" style="margin-top:16px">
+<div><h2>Headers</h2><div id="headers"><p style="color:var(--mut);margin:0">Nothing inspected yet.</p></div></div>
+<div><h2>Body</h2><pre id="body">—</pre></div>
+</div>
+<div class="row" style="margin-top:14px;max-width:420px">
+<button id="copyBody">Copy body JSON</button>
+<button id="dlBody">Download body .json</button>
+</div>
+</div>
+<p style="color:var(--mut);font-size:13px">Everything runs locally — pasted responses (tokens and all) never leave your browser.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const STATUS={200:'OK',201:'Created',204:'No Content',301:'Moved Permanently',302:'Found',304:'Not Modified',
+400:'Bad Request',401:'Unauthorized',403:'Forbidden',404:'Not Found',409:'Conflict',422:'Unprocessable Entity',
+429:'Too Many Requests',500:'Internal Server Error',502:'Bad Gateway',503:'Service Unavailable'};
+let lastBody=null;
+function highlight(json){
+  return esc(json).replace(/("(\\u[a-f0-9]{4}|\\[^u]|[^\\"])*")(\s*:)?|\b(true|false)\b|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g,m=>{
+    if(m.startsWith('"'))return m.trimEnd().endsWith(':')?'<span class="k">'+m+'</span>':'<span class="s">'+m+'</span>';
+    if(m==='true'||m==='false')return '<span class="b">'+m+'</span>';
+    return '<span class="n">'+m+'</span>';});
+}
+function classOf(code){return code<300?'ok':code<400?'redir':code<500?'client':'server';}
+function show(code,headers,bodyText){
+  const badge=$('statusBadge');
+  badge.textContent=code||'JSON only'; badge.className=code?classOf(code):'';
+  badge.id='statusBadge';
+  $('statusText').textContent=code?(STATUS[code]||''):'No status line found — showing body only';
+  const names=Object.keys(headers);
+  $('headers').innerHTML=names.length?'<table>'+names.map(k=>'<tr><th>'+esc(k)+'</th><td>'+esc(headers[k])+'</td></tr>').join('')+'</table>'
+    :'<p style="color:var(--mut);margin:0">No headers present.</p>';
+  let parsed=null,pretty=bodyText.trim();
+  try{ parsed=JSON.parse(bodyText); pretty=JSON.stringify(parsed,null,2); }catch(e){}
+  lastBody=parsed;
+  $('body').innerHTML=pretty?highlight(pretty):'<span style="color:var(--mut)">(empty body)</span>';
+  const bytes=new Blob([bodyText]).size;
+  let shape='—';
+  if(Array.isArray(parsed))shape='array · '+parsed.length+' items';
+  else if(parsed&&typeof parsed==='object')shape='object · '+Object.keys(parsed).length+' keys';
+  else if(parsed!==null)shape=typeof parsed;
+  $('stats').innerHTML='<span>Body size <b>'+bytes+' B</b></span><span>Shape <b>'+shape+'</b></span>'+
+    '<span>Headers <b>'+names.length+'</b></span>'+
+    (headers['content-type']||headers['Content-Type']?'<span>Type <b>'+esc(headers['content-type']||headers['Content-Type'])+'</b></span>':'');
+}
+function inspect(){
+  const raw=$('raw').value; $('err').style.display='none';
+  if(!raw.trim()){ $('err').style.display='block'; $('err').textContent='Paste a response first.'; return; }
+  const lines=raw.split(/\r?\n/);
+  const m=/^HTTP\/[\d.]+ (\d{3})/.exec(lines[0].trim());
+  if(m){
+    const headers={}; let i=1;
+    for(;i<lines.length;i++){ if(!lines[i].trim()){i++;break;}
+      const c=lines[i].indexOf(':'); if(c>0)headers[lines[i].slice(0,c).trim()]=lines[i].slice(c+1).trim(); }
+    show(+m[1],headers,lines.slice(i).join('\n'));
+  }else{
+    try{ JSON.parse(raw); show(null,{},raw); }
+    catch(e){ $('err').style.display='block';
+      $('err').textContent='Not a raw HTTP response and not valid JSON: '+e.message; }
+  }
+  localStorage.setItem('api-inspector-raw',raw);
+}
+const rid=()=>Math.random().toString(36).slice(2,10);
+function mockBody(kind,status){
+  const now=new Date().toISOString();
+  if(kind==='empty'||status===204)return '';
+  if(kind==='error'||status>=400)return {error:{code:status,message:STATUS[status]||'Error',
+    detail:'The request could not be completed.',request_id:'req_'+rid(),timestamp:now}};
+  if(kind==='user')return {id:'usr_'+rid(),name:'Jordan Rivera',email:'jordan@example.com',
+    plan:'pro',active:true,created_at:now,login_count:Math.floor(Math.random()*200)};
+  if(kind==='list')return {data:[1,2,3].map(i=>({id:i,title:'Item '+i,price:+(Math.random()*90+10).toFixed(2)})),
+    page:1,per_page:25,total:3};
+  return {id:'ord_'+rid(),status:'confirmed',currency:'USD',
+    items:[{sku:'SKU-1042',qty:2,unit_price:24.99},{sku:'SKU-2210',qty:1,unit_price:59.0}],
+    subtotal:108.98,tax:8.72,total:117.7,placed_at:now};
+}
+let lastMock='';
+function generate(){
+  const status=+$('mStatus').value, kind=$('mKind').value, delay=Math.max(0,+$('mDelay').value||0);
+  const body=mockBody(kind,status);
+  const bodyText=body===''? '':JSON.stringify(body,null,2);
+  const headers={'Content-Type':'application/json; charset=utf-8','Content-Length':String(new Blob([bodyText]).size),
+    'X-Request-Id':'req_'+rid(),'X-Response-Time':delay+'ms','Cache-Control':'no-store',
+    'Date':new Date().toUTCString()};
+  if(status===429)headers['Retry-After']='30';
+  if(status===301)headers['Location']='/api/v2/resource';
+  lastMock='HTTP/1.1 '+status+' '+(STATUS[status]||'')+'\n'+
+    Object.entries(headers).map(([k,v])=>k+': '+v).join('\n')+'\n\n'+bodyText;
+  show(status,headers,bodyText);
+}
+$('inspect').onclick=inspect;
+$('gen').onclick=generate;
+$('sample').onclick=()=>{ $('raw').value='HTTP/1.1 200 OK\nContent-Type: application/json; charset=utf-8\nX-RateLimit-Remaining: 58\nCache-Control: max-age=60\n\n'+
+  JSON.stringify({id:42,name:'Hudson Hardware',open:true,rating:4.8,services:['delivery','tool rental']},null,2); inspect(); };
+$('sampleErr').onclick=()=>{ $('raw').value='HTTP/1.1 404 Not Found\nContent-Type: application/json\nX-Request-Id: req_9f31ac\n\n'+
+  JSON.stringify({error:{code:404,message:'Not Found',detail:'No customer with id 9999'}},null,2); inspect(); };
+$('copyMock').onclick=async e=>{ if(!lastMock)generate(); await navigator.clipboard.writeText(lastMock);
+  e.target.textContent='Copied ✓'; setTimeout(()=>e.target.textContent='Copy mock',1400); };
+$('copyBody').onclick=async e=>{ await navigator.clipboard.writeText(lastBody?JSON.stringify(lastBody,null,2):$('body').innerText);
+  e.target.textContent='Copied ✓'; setTimeout(()=>e.target.textContent='Copy body JSON',1400); };
+$('dlBody').onclick=()=>{ const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([lastBody?JSON.stringify(lastBody,null,2):$('body').innerText],{type:'application/json'}));
+  a.download='response-body.json'; a.click(); URL.revokeObjectURL(a.href); };
+const saved=localStorage.getItem('api-inspector-raw');
+if(saved){ $('raw').value=saved; inspect(); } else generate();
+</script></body></html>

@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
+import assert from "node:assert/strict";
 
 const root = "portfolio/apps";
 async function collect(dir, prefix = "") {
@@ -15,55 +16,158 @@ async function collect(dir, prefix = "") {
   return found;
 }
 const pages = await collect(root);
-if (pages.length !== 45) throw new Error(`Expected 45 browser pages (42 apps + 3 sub-apps), found ${pages.length}`);
-
+assert.equal(pages.length, 53, `Expected 50 app pages plus 3 nested productivity tools, found ${pages.length}`);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
+const pass = (name, detail = "") => console.log(`PASS ${name}${detail ? ": " + detail : ""}`);
+const fail = (name, error) => { failures.push({ name, error: String(error) }); console.error(`FAIL ${name}: ${error}`); };
+
 {
-  const hub = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
   try {
-    const response = await hub.goto("http://127.0.0.1:4173/portfolio/", { waitUntil: "domcontentloaded" });
-    if (!response || response.status() !== 200) throw new Error("Umbrella directory did not return HTTP 200");
-    const cards = hub.locator("article.card");
-    if (await cards.count() !== 42) throw new Error(`Expected 42 directory cards, found ${await cards.count()}`);
-    await hub.locator('button[data-cat="Games"]').click();
-    if (await cards.count() !== 12) throw new Error(`Expected 12 game cards, found ${await cards.count()}`);
-    await hub.locator('button[data-cat="All"]').click();
-    await hub.locator("#search").fill("Option Sandbox");
-    if (await cards.count() !== 1) throw new Error("Portfolio search did not isolate Option Sandbox");
-    console.log("PASS portfolio directory: 42 cards, category filters and search");
-  } catch (error) {
-    failures.push({ slug: "portfolio", error: String(error) });
-    console.error(`FAIL portfolio: ${error}`);
-  } finally {
-    await hub.close();
-  }
+    const response = await page.goto("http://127.0.0.1:4173/portfolio/", { waitUntil: "domcontentloaded" });
+    assert.equal(response?.status(), 200, "directory should return HTTP 200");
+    const cards = page.locator("article.card");
+    assert.equal(await cards.count(), 50, "directory must contain exactly 50 cards");
+    await page.locator('button[data-cat="Games"]').click();
+    assert.equal(await cards.count(), 12, "Games filter should return 12 products");
+    await page.locator('button[data-cat="All"]').click();
+    await page.locator("#search").fill("Margin Calculator");
+    assert.equal(await cards.count(), 1, "search should isolate Margin Calculator");
+    assert.match(await cards.first().innerText(), /Margin Calculator/);
+    pass("portfolio directory", "50 cards, category filters and search");
+  } catch (e) { fail("portfolio directory", e); }
+  finally { await page.close(); }
 }
+
 for (const slug of pages) {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", e => errors.push(e.message));
   try {
-    const response = await page.goto(`http://127.0.0.1:4173/portfolio/apps/${slug.split("/").map(encodeURIComponent).join("/")}/`, { waitUntil: "domcontentloaded" });
-    if (!response || response.status() !== 200) throw new Error(`HTTP ${response?.status() ?? "no response"}`);
-    const title = await page.title();
-    if (!title.trim()) throw new Error("Missing document title");
-    const bodyText = await page.locator("body").innerText();
-    if (bodyText.trim().length < 10) throw new Error("Page body is empty");
-    if (slug.split("/").length === 1 && (slug.startsWith("2048-") || slug === "fibonacci-2584" || slug === "gravity-2048" || slug === "zen-256" || slug === "blitz-2048" || slug === "alchemy-2048" || slug === "antimatter-2048" || slug === "power-up-2048" || slug === "grandmaster-2048")) {
-      const cells = await page.locator(".board .cell").count();
-      if (!cells) throw new Error("Game board did not render");
+    const url = `http://127.0.0.1:4173/portfolio/apps/${slug.split("/").map(encodeURIComponent).join("/")}/`;
+    const response = await page.goto(url, { waitUntil: "domcontentloaded" });
+    assert.equal(response?.status(), 200, "page should return HTTP 200");
+    assert.ok((await page.title()).trim(), "document title should exist");
+    assert.ok((await page.locator("body").innerText()).trim().length > 20, "visible page content should exist");
+
+    const topSlug = slug.split("/")[0];
+    if (["2048-classic","2048-cyber","fibonacci-2584","gravity-2048","zen-256","blitz-2048","alchemy-2048","antimatter-2048","power-up-2048","grandmaster-2048"].includes(topSlug)) {
+      const board = page.locator(".board");
+      assert.ok(await board.count(), "game board should render");
+      const before = await board.innerText();
       await page.keyboard.press("ArrowLeft");
+      await page.waitForTimeout(150);
+      await page.keyboard.press("ArrowDown");
+      await page.waitForTimeout(150);
+      const after = await board.innerText();
+      assert.notEqual(after, before, "keyboard input should change the game board");
+    } else if (topSlug === "-eleanors-ridge") {
+      await page.locator("#sample").click();
+      assert.match(await page.locator("#stats").innerText(), /Rows/i);
+      assert.match(await page.locator("#findings").innerText(), /duplicate row/i);
+      await page.locator("#file").setInputFiles({name:"qa.csv",mimeType:"text/csv",buffer:Buffer.from('<img src=x onerror=alert(1)>,Amount\n<script>alert(2)</script>,10')});
+      assert.equal(await page.locator("#preview img, #preview script").count(), 0, "CSV values must be escaped in preview");
+      assert.ok((await page.locator("#preview").innerText()).includes("<script>alert(2)</script>"));
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
+      assert.match(download.suggestedFilename(), /eleanor-ridge-audit/);
+   } else if (topSlug === "json-formatter") {
+      await page.locator("#inp").fill('{"b":2,"a":1}');
+      await page.locator("#fmt").click();
+      assert.match(await page.locator("#out").innerText(), /"b"/);
+      assert.match(await page.locator("#out").innerText(), /"a"/);
+      await page.locator("#min").click();
+      assert.ok((await page.locator("#out").innerText()).length > 0);
+    } else if (topSlug === "regex-tester") {
+      await page.locator("#pat").fill("\\bcat\\b");
+      await page.locator("#text").fill("cat dog cat");
+      await page.locator("#repl").fill("fox");
+      assert.match(await page.locator("#summary").innerText(), /2 matches/);
+      assert.match(await page.locator("#replaceOut").innerText(), /fox dog fox/);
+    } else if (topSlug === "cron-builder") {
+      await page.locator("#f0").fill("15");
+      assert.match(await page.locator("#expr").innerText(), /^15\s/);
+      assert.ok((await page.locator("#runs").innerText()).length > 0, "next-run preview should render");
+    } else if (topSlug === "api-inspector") {
+      await page.locator("#sample").click();
+      assert.match(await page.locator("#statusBadge").innerText(), /200/);
+      await page.locator("#sampleErr").click();
+      assert.match(await page.locator("#statusBadge").innerText(), /404/);
+      await page.locator("#gen").click();
+      assert.ok((await page.locator("#body").innerText()).length > 0, "mock body should be generated");
+    } else if (topSlug === "invoice-generator") {
+      await page.locator("#client").fill("QA Customer");
+      await page.locator("#addItem").click();
+      assert.match(await page.locator("#preview").innerText(), /QA Customer/);
+      assert.ok(await page.locator("#items input").count() >= 6, "line-item editor should add a row");
+    } else if (topSlug === "quote-builder") {
+      await page.locator("#customer").fill("QA Customer");
+      await page.locator("#addLabor").click();
+      await page.locator("#addMat").click();
+      assert.match(await page.locator("#preview").innerText(), /QA Customer/);
+      assert.ok((await page.locator("#preview").innerText()).length > 80, "quote preview should calculate");
+    } else if (topSlug === "lead-tracker") {
+      await page.locator("#demo").click();
+      assert.ok((await page.locator("#board").innerText()).length > 40, "demo leads should populate the pipeline");
+      await page.locator("#search").fill("QA-no-match");
+      assert.doesNotMatch(await page.locator("#board").innerText(), /Alvarez residence/);
+      await page.locator("#search").fill("");
+      assert.ok((await page.locator("#stats").innerText()).length > 0, "pipeline metrics should render");
+    } else if (topSlug === "timestamp-notes") {
+      await page.locator("#manualTime").fill("12:34");
+      await page.locator("#manualBtn").click();
+      await page.locator("#noteText").fill("QA timestamp note");
+      await page.locator("#addBtn").click();
+      assert.match(await page.locator("#noteList").innerText(), /QA timestamp note/);
+      assert.match(await page.locator("#noteList").innerText(), /12:34/);
+    } else if (topSlug === "margin-calculator") {
+      await page.locator("#cost").fill("100");
+      await page.locator("#price").fill("200");
+      await page.locator("#fees").fill("10");
+      await page.locator("#quantity").fill("2");
+      assert.match(await page.locator("#profit").innerText(), /90/);
+      assert.match(await page.locator("#margin").innerText(), /45\.0%/);
+      assert.match(await page.locator("#breakEven").innerText(), /110/);
+      assert.match(await page.locator("#totalProfit").innerText(), /180/);
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
+      assert.match(download.suggestedFilename(), /margin-analysis\.csv/);
+    } else {
+      // General interaction probe: exercise one safe visible control and one editable field where present.
+      const editable = page.locator('input[type="text"]:not([readonly]):not([disabled]), input[type="search"]:not([readonly]):not([disabled]), input[type="number"]:not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled])').first();
+      if (await editable.count()) {
+        const type = await editable.getAttribute("type");
+        await editable.fill(type === "number" ? "2" : "QA interaction");
+      }
+      const safeButton = page.locator("button:visible:enabled").filter({ hasText: /run|start|play|load sample|load demo|format|validate|preview|generate|randomize|surprise me/i }).first();
+      if (await safeButton.count()) await safeButton.click();
+      const range = page.locator('input[type="range"]:visible').first();
+      if (await range.count()) await range.evaluate(el => { const min=Number(el.min||0), max=Number(el.max||100); el.value=String(min+(max-min)/2); el.dispatchEvent(new Event("input",{bubbles:true})); el.dispatchEvent(new Event("change",{bubbles:true})); });
+      const canvas = page.locator("canvas:visible").first();
+      if (await canvas.count()) {
+        const box = await canvas.boundingBox();
+        if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      }
     }
-    if (errors.length) throw new Error(errors.join(" | "));
-    console.log(`PASS ${slug}: ${title}`);
-  } catch (error) {
-    failures.push({ slug, error: String(error) });
-    console.error(`FAIL ${slug}: ${error}`);
-  } finally {
-    await page.close();
-  }
+    assert.equal(errors.length, 0, `uncaught browser errors: ${errors.join(" | ")}`);
+    pass(topSlug, "loads and interaction probe passed");
+  } catch (e) { fail(slug, e); }
+  finally { await page.close(); }
 }
+
+// Responsive overflow audit on each standalone page.
+for (const slug of pages.filter(x => !x.includes("/"))) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto(`http://127.0.0.1:4173/portfolio/apps/${encodeURIComponent(slug)}/`, { waitUntil: "domcontentloaded" });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (overflow > 24) fail(`${slug} mobile layout`, `horizontal overflow is ${overflow}px`);
+  } catch (e) { fail(`${slug} mobile layout`, e); }
+  finally { await page.close(); }
+}
+
 await browser.close();
-console.log(`Browser smoke test: ${pages.length - failures.length}/${pages.length} pages passed`);
-if (failures.length) process.exit(1);
+console.log(`Advanced browser QA: ${pages.length - failures.filter(x => !x.name.includes("mobile layout")).length}/${pages.length} app interactions passed; ${failures.length} total failures`);
+if (failures.length) {
+  console.error(JSON.stringify(failures, null, 2));
+  process.exit(1);
+}
