@@ -61,7 +61,7 @@ The source inspection of all 53 HTML pages found:
 5. Financial calculators must have independent known-answer tests, boundary tests, and clearly stated assumptions. They must not imply live market data or investment execution without verified integrations.
 6. Security-sensitive workflows need dedicated tests for untrusted input, CSV/HTML injection, URL validation, storage boundaries, and data export.
 
-## Release status
+## Fixes identified in pass 1\n\n- Fixed a 288px mobile horizontal overflow in ApplyTrack by allowing the responsive grid child and table wrapper to shrink and scroll within the viewport. The mobile overflow check now covers all 53 pages.\n- Added a focused ApplyTrack browser workflow test for creating an application, verifying browser-local persistence after reload, and exporting CSV.\n- Corrected the spreadsheet-audit test to wait for the asynchronous local file read before asserting escaped preview text.\n- Added known-answer option payoff regressions and corrected short-call maximum profit and short-put maximum loss calculations.\n\n## Release status
 
 The portfolio is still under active QA. Passing the smoke suite means only that the tested baseline checks passed for the current commit. It does not certify the product as production-ready.
 
