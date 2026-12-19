@@ -62,7 +62,16 @@ for (const slug of pages) {
       await page.waitForTimeout(150);
       const after = await board.innerText();
       assert.notEqual(after, before, "keyboard input should change the game board");
-    } else if (topSlug === "json-formatter") {
+    } else if (topSlug === "-eleanors-ridge") {
+      await page.locator("#sample").click();
+      assert.match(await page.locator("#stats").innerText(), /Rows/);
+      assert.match(await page.locator("#findings").innerText(), /duplicate row/i);
+      await page.locator("#file").setInputFiles({name:"qa.csv",mimeType:"text/csv",buffer:Buffer.from('<img src=x onerror=alert(1)>,Amount\\n<script>alert(2)</script>,10')});
+      assert.equal(await page.locator("#preview img, #preview script").count(), 0, "CSV values must be escaped in preview");
+      assert.match(await page.locator("#preview").innerText(), /<script>alert\\(2\\)<\\/script>/);
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
+      assert.match(download.suggestedFilename(), /eleanor-ridge-audit/);
+   } else if (topSlug === "json-formatter") {
       await page.locator("#inp").fill('{"b":2,"a":1}');
       await page.locator("#fmt").click();
       assert.match(await page.locator("#out").innerText(), /"b"/);
