@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://shimrana00-ux.github.io/apex-stack/sitemap.xml
