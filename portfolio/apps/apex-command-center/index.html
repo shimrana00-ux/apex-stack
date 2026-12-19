@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shimran Alam — Projects</title>
+<meta name="description" content="Games, graphics and physics experiments, tools, and finance utilities by Shimran Alam.">
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b0d12;color:#eceff6}
+a{color:inherit} header{max-width:1120px;margin:0 auto;padding:56px 22px 10px}
+.eyebrow{color:#8ab4ff;font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+h1{font-size:clamp(34px,6vw,56px);margin:10px 0 12px;line-height:1.05}
+.lede{color:#a7b0c2;font-size:18px;max-width:680px;line-height:1.55;margin:0}
+.stats{display:flex;gap:26px;flex-wrap:wrap;margin:26px 0 6px} .stat b{font-size:26px;display:block} .stat span{color:#8b94a7;font-size:13px}
+.controls{max-width:1120px;margin:0 auto;padding:18px 22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;background:rgba(11,13,18,.92);backdrop-filter:blur(8px);z-index:5}
+input[type=search]{flex:1 1 240px;background:#141926;border:1px solid #28324a;color:#eceff6;border-radius:10px;padding:11px 14px;font:inherit}
+.chip{background:#141926;border:1px solid #28324a;color:#c6cddd;border-radius:999px;padding:9px 15px;font:inherit;cursor:pointer}
+.chip.on{background:#1d4ed8;border-color:#2563eb;color:#fff}
+main{max-width:1120px;margin:0 auto;padding:10px 22px 30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:#121724;border:1px solid #232c42;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start} h3{margin:0;font-size:19px}
+.card p{margin:0;color:#a7b0c2;line-height:1.5;flex:1} .meta{color:#778196;font-size:12.5px}
+.badge{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9aa6bb;border:1px solid #2c3752;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.badge.live{color:#4ade80;border-color:#14532d;background:rgba(34,197,94,.08)}
+.actions{display:flex;gap:9px} .btn{text-decoration:none;border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px}
+.btn.live{background:#2563eb;color:#fff} .btn.ghost{border:1px solid #2c3752;color:#c6cddd}
+.btn:hover{filter:brightness(1.15)} .empty{display:none;color:#8b94a7;padding:30px 0}
+footer{max-width:1120px;margin:0 auto;padding:26px 22px 48px;color:#778196;border-top:1px solid #1c2438;font-size:14px}
+footer a{color:#8ab4ff}
+</style>
+</head>
+<body>
+<header>
+<div class="eyebrow">Portfolio</div>
+<h1>Shimran Alam</h1>
+<p class="lede">Games, graphics and physics experiments, productivity and business tools, developer utilities, and finance tools — built for the browser, most of them in a single file with no build step.</p>
+<div class="stats">
+<div class="stat"><b>50</b><span>categorized products</span></div>
+<div class="stat"><b>20</b><span>live in the browser</span></div>
+<div class="stat"><b>6</b><span>categories</span></div>
+</div>
+<p class="lede" style="font-size:14px;margin-top:14px">51 repositories in total, including the 2048 collection catalog. Productivity 10 &middot; Business 8 &middot; Developer tools 9. The newest products are publishing now and will go live at their own addresses.</p>
+</header>
+<div class="controls">
+<input type="search" id="q" placeholder="Search projects..." aria-label="Search projects">
+<button class="chip on" data-filter="All">All</button><button class="chip" data-filter="Games">Games 12</button><button class="chip" data-filter="Graphics &amp; Physics">Graphics &amp; Physics 10</button><button class="chip" data-filter="Productivity">Productivity 10</button><button class="chip" data-filter="Business">Business 8</button><button class="chip" data-filter="Developer Tools">Developer Tools 9</button><button class="chip" data-filter="Finance">Finance 2</button>
+<button class="chip" data-filter="Live">Live only</button>
+</div>
+<main>
+<div class="grid" id="grid">
+<article class="card" data-cat="Games" data-search="apex stack apex-stack games a fast stacking game: drop each block as precisely as you can.">
+<div class="card-top"><h3>APEX STACK</h3><span class="badge live">Live</span></div>
+<p>A fast stacking game: drop each block as precisely as you can.</p>
+<div class="meta">Games &middot; apex-stack</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/apex-stack/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/apex-stack">Code</a></div></article>
+<article class="card" data-cat="Graphics &amp; Physics" data-search="3d physics wireframe 3d-physics-wireframe graphics &amp; physics interactive 3d wireframe physics engine rendered in the browser.">
+<div class="card-top"><h3>3D Physics Wireframe</h3><span class="badge live">Live</span></div>
+<p>Interactive 3D wireframe physics engine rendered in the browser.</p>
+<div class="meta">Graphics &amp; Physics &middot; 3d-physics-wireframe</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/3d-physics-wireframe/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/3d-physics-wireframe">Code</a></div></article>
+<article class="card" data-cat="Graphics &amp; Physics" data-search="audio visualizer audio-visualizer graphics &amp; physics real-time audio visualization driven by frequency analysis.">
+<div class="card-top"><h3>Audio Visualizer</h3><span class="badge live">Live</span></div>
+<p>Real-time audio visualization driven by frequency analysis.</p>
+<div class="meta">Graphics &amp; Physics &middot; audio-visualizer</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/audio-visualizer/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/audio-visualizer">Code</a></div></article>
+<article class="card" data-cat="Graphics &amp; Physics" data-search="fluid dynamics simulation fluid-dynamics graphics &amp; physics a 2d stable-fluid solver: drag to stir ink through water.">
+<div class="card-top"><h3>Fluid Dynamics Simulation</h3><span class="badge live">Live</span></div>
+<p>A 2D stable-fluid solver: drag to stir ink through water.</p>
+<div class="meta">Graphics &amp; Physics &middot; fluid-dynamics</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/fluid-dynamics/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/fluid-dynamics">Code</a></div></article>
+<article class="card" data-cat="Graphics &amp; Physics" data-search="particle studio particle-studio graphics &amp; physics a studio for shaping and animating particle systems.">
+<div class="card-top"><h3>Particle Studio</h3><span class="badge live">Live</span></div>
+<p>A studio for shaping and animating particle systems.</p>
+<div class="meta">Graphics &amp; Physics &middot; particle-studio</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/particle-studio/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/particle-studio">Code</a></div></article>
+<article class="card" data-cat="Graphics &amp; Physics" data-search="procedural particle storm procedural-particle-storm graphics &amp; physics procedurally generated particle storms with live controls.">
+<div class="card-top"><h3>Procedural Particle Storm</h3><span class="badge live">Live</span></div>
+<p>Procedurally generated particle storms with live controls.</p>
+<div class="meta">Graphics &amp; Physics &middot; procedural-particle-storm</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/procedural-particle-storm/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/procedural-particle-storm">Code</a></div></article>
+<article class="card" data-cat="Graphics &amp; Physics" data-search="spatial physics canvas spatial-physics-canvas graphics &amp; physics a physics sandbox on canvas: bodies, collisions, and gravity.">
+<div class="card-top"><h3>Spatial Physics Canvas</h3><span class="badge live">Live</span></div>
+<p>A physics sandbox on canvas: bodies, collisions, and gravity.</p>
+<div class="meta">Graphics &amp; Physics &middot; spatial-physics-canvas</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/spatial-physics-canvas/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/spatial-physics-canvas">Code</a></div></article>
+<article class="card" data-cat="Graphics &amp; Physics" data-search="svg path morphing suite svg-path-morphing graphics &amp; physics morph between svg paths with easing and shape controls.">
+<div class="card-top"><h3>SVG Path Morphing Suite</h3><span class="badge live">Live</span></div>
+<p>Morph between SVG paths with easing and shape controls.</p>
+<div class="meta">Graphics &amp; Physics &middot; svg-path-morphing</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/svg-path-morphing/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/svg-path-morphing">Code</a></div></article>
+<article class="card" data-cat="Graphics &amp; Physics" data-search="volumetric raymarching studio volumetric-raymarching graphics &amp; physics volumetric raymarching scenes rendered in webgl.">
+<div class="card-top"><h3>Volumetric Raymarching Studio</h3><span class="badge live">Live</span></div>
+<p>Volumetric raymarching scenes rendered in WebGL.</p>
+<div class="meta">Graphics &amp; Physics &middot; volumetric-raymarching</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/volumetric-raymarching/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/volumetric-raymarching">Code</a></div></article>
+<article class="card" data-cat="Graphics &amp; Physics" data-search="webgl depth distortion webgl-depth-distortion graphics &amp; physics depth-based distortion effects rendered with webgl.">
+<div class="card-top"><h3>WebGL Depth Distortion</h3><span class="badge live">Live</span></div>
+<p>Depth-based distortion effects rendered with WebGL.</p>
+<div class="meta">Graphics &amp; Physics &middot; webgl-depth-distortion</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/webgl-depth-distortion/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/webgl-depth-distortion">Code</a></div></article>
+<article class="card" data-cat="Productivity" data-search="encrypted clipboard vault clipboard-vault productivity save and organize text snippets in a private vault.">
+<div class="card-top"><h3>Encrypted Clipboard Vault</h3><span class="badge live">Live</span></div>
+<p>Save and organize text snippets in a private vault.</p>
+<div class="meta">Productivity &middot; clipboard-vault</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/clipboard-vault/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/clipboard-vault">Code</a></div></article>
+<article class="card" data-cat="Productivity" data-search="file sorter file-sorter productivity sort and organize files by type, name, and size.">
+<div class="card-top"><h3>File Sorter</h3><span class="badge live">Live</span></div>
+<p>Sort and organize files by type, name, and size.</p>
+<div class="meta">Productivity &middot; file-sorter</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/file-sorter/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/file-sorter">Code</a></div></article>
+<article class="card" data-cat="Productivity" data-search="habit ledger habit-ledger productivity track daily habits and streaks in a simple ledger.">
+<div class="card-top"><h3>Habit Ledger</h3><span class="badge live">Live</span></div>
+<p>Track daily habits and streaks in a simple ledger.</p>
+<div class="meta">Productivity &middot; habit-ledger</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/habit-ledger/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/habit-ledger">Code</a></div></article>
+<article class="card" data-cat="Productivity" data-search="markdown journal markdown-journal productivity a journaling app that writes and previews markdown.">
+<div class="card-top"><h3>Markdown Journal</h3><span class="badge live">Live</span></div>
+<p>A journaling app that writes and previews Markdown.</p>
+<div class="meta">Productivity &middot; markdown-journal</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/markdown-journal/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/markdown-journal">Code</a></div></article>
+<article class="card" data-cat="Productivity" data-search="media timestamp notes timestamp-notes productivity take timestamped notes while watching or listening to media.">
+<div class="card-top"><h3>Media Timestamp Notes</h3><span class="badge live">Live</span></div>
+<p>Take timestamped notes while watching or listening to media.</p>
+<div class="meta">Productivity &middot; timestamp-notes</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/timestamp-notes/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/timestamp-notes">Code</a></div></article>
+<article class="card" data-cat="Productivity" data-search="receipt &amp; warranty vault receipt-vault productivity keep receipts and warranty dates organized in one place.">
+<div class="card-top"><h3>Receipt &amp; Warranty Vault</h3><span class="badge live">Live</span></div>
+<p>Keep receipts and warranty dates organized in one place.</p>
+<div class="meta">Productivity &middot; receipt-vault</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/receipt-vault/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/receipt-vault">Code</a></div></article>
+<article class="card" data-cat="Productivity" data-search="spaced repetition flashcards flashcards productivity study decks with spaced repetition scheduling.">
+<div class="card-top"><h3>Spaced Repetition Flashcards</h3><span class="badge live">Live</span></div>
+<p>Study decks with spaced repetition scheduling.</p>
+<div class="meta">Productivity &middot; flashcards</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/flashcards/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/flashcards">Code</a></div></article>
+<article class="card" data-cat="Productivity" data-search="visual workflow builder workflow-builder productivity build workflows visually by connecting steps on a canvas.">
+<div class="card-top"><h3>Visual Workflow Builder</h3><span class="badge live">Live</span></div>
+<p>Build workflows visually by connecting steps on a canvas.</p>
+<div class="meta">Productivity &middot; workflow-builder</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/workflow-builder/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/workflow-builder">Code</a></div></article>
+<article class="card" data-cat="Productivity" data-search="workspace session manager session-manager productivity save and restore workspace sessions and tab sets.">
+<div class="card-top"><h3>Workspace Session Manager</h3><span class="badge live">Live</span></div>
+<p>Save and restore workspace sessions and tab sets.</p>
+<div class="meta">Productivity &middot; session-manager</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/session-manager/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/session-manager">Code</a></div></article>
+<article class="card" data-cat="Developer Tools" data-search="glsl shader sandbox glsl-shader-sandbox developer tools write and run custom glsl fragment shaders live.">
+<div class="card-top"><h3>GLSL Shader Sandbox</h3><span class="badge live">Live</span></div>
+<p>Write and run custom GLSL fragment shaders live.</p>
+<div class="meta">Developer Tools &middot; glsl-shader-sandbox</div>
+<div class="actions"><a class="btn live" href="https://shimrana00-ux.github.io/glsl-shader-sandbox/">Open live app</a><a class="btn ghost" href="https://github.com/shimrana00-ux/glsl-shader-sandbox">Code</a></div></article>
+<article class="card" data-cat="Games" data-search="2048 classic 2048-classic games the classic sliding-tile puzzle: merge matching tiles to reach 2048.">
+<div class="card-top"><h3>2048 Classic</h3><span class="badge">Project</span></div>
+<p>The classic sliding-tile puzzle: merge matching tiles to reach 2048.</p>
+<div class="meta">Games &middot; 2048-classic</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/2048-classic">View project</a></div></article>
+<article class="card" data-cat="Games" data-search="2048 cyber 5x5 2048-cyber games a neon-styled 2048 variant played on a larger 5x5 board.">
+<div class="card-top"><h3>2048 CYBER 5x5</h3><span class="badge">Project</span></div>
+<p>A neon-styled 2048 variant played on a larger 5x5 board.</p>
+<div class="meta">Games &middot; 2048-cyber</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/2048-cyber">View project</a></div></article>
+<article class="card" data-cat="Games" data-search="alchemy 2048 alchemy-2048 games merge elements instead of numbers in this alchemy-themed 2048.">
+<div class="card-top"><h3>Alchemy 2048</h3><span class="badge">Project</span></div>
+<p>Merge elements instead of numbers in this alchemy-themed 2048.</p>
+<div class="meta">Games &middot; alchemy-2048</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/alchemy-2048">View project</a></div></article>
+<article class="card" data-cat="Games" data-search="antimatter 2048 antimatter-2048 games a 2048 variant built around matter and antimatter tiles.">
+<div class="card-top"><h3>Antimatter 2048</h3><span class="badge">Project</span></div>
+<p>A 2048 variant built around matter and antimatter tiles.</p>
+<div class="meta">Games &middot; antimatter-2048</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/antimatter-2048">View project</a></div></article>
+<article class="card" data-cat="Games" data-search="blitz 2048 blitz-2048 games 2048 against the clock: merge fast before time runs out.">
+<div class="card-top"><h3>BLITZ 2048</h3><span class="badge">Project</span></div>
+<p>2048 against the clock: merge fast before time runs out.</p>
+<div class="meta">Games &middot; blitz-2048</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/blitz-2048">View project</a></div></article>
+<article class="card" data-cat="Games" data-search="fibonacci 2584 fibonacci-2584 games merge tiles along the fibonacci sequence to reach 2584.">
+<div class="card-top"><h3>Fibonacci 2584</h3><span class="badge">Project</span></div>
+<p>Merge tiles along the Fibonacci sequence to reach 2584.</p>
+<div class="meta">Games &middot; fibonacci-2584</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/fibonacci-2584">View project</a></div></article>
+<article class="card" data-cat="Games" data-search="grandmaster 2048 6x6 grandmaster-2048 games 2048 on a 6x6 board for longer, deeper games.">
+<div class="card-top"><h3>Grandmaster 2048 6x6</h3><span class="badge">Project</span></div>
+<p>2048 on a 6x6 board for longer, deeper games.</p>
+<div class="meta">Games &middot; grandmaster-2048</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/grandmaster-2048">View project</a></div></article>
+<article class="card" data-cat="Games" data-search="gravity 2048 gravity-2048 games 2048 where tiles fall and settle under gravity.">
+<div class="card-top"><h3>Gravity 2048</h3><span class="badge">Project</span></div>
+<p>2048 where tiles fall and settle under gravity.</p>
+<div class="meta">Games &middot; gravity-2048</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/gravity-2048">View project</a></div></article>
+<article class="card" data-cat="Games" data-search="power-up 2048 power-up-2048 games 2048 with power-ups that clear, swap, and boost tiles.">
+<div class="card-top"><h3>Power-Up 2048</h3><span class="badge">Project</span></div>
+<p>2048 with power-ups that clear, swap, and boost tiles.</p>
+<div class="meta">Games &middot; power-up-2048</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/power-up-2048">View project</a></div></article>
+<article class="card" data-cat="Games" data-search="the 2048 collection games-2048-collection games ten takes on 2048, each in its own repository.">
+<div class="card-top"><h3>The 2048 Collection</h3><span class="badge">Project</span></div>
+<p>Ten takes on 2048, each in its own repository.</p>
+<div class="meta">Games &middot; games-2048-collection</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/games-2048-collection">View project</a></div></article>
+<article class="card" data-cat="Games" data-search="zen 256 zen-256 games a calmer, smaller 2048: reach 256 at your own pace.">
+<div class="card-top"><h3>Zen 256</h3><span class="badge">Project</span></div>
+<p>A calmer, smaller 2048: reach 256 at your own pace.</p>
+<div class="meta">Games &middot; zen-256</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/zen-256">View project</a></div></article>
+<article class="card" data-cat="Graphics &amp; Physics" data-search="graphics &amp; physics lab graphics-physics-lab graphics &amp; physics interactive webgl, physics, and procedural graphics experiments.">
+<div class="card-top"><h3>Graphics &amp; Physics Lab</h3><span class="badge">Project</span></div>
+<p>Interactive WebGL, physics, and procedural graphics experiments.</p>
+<div class="meta">Graphics &amp; Physics &middot; graphics-physics-lab</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/graphics-physics-lab">View project</a></div></article>
+<article class="card" data-cat="Productivity" data-search="productivity apps productivity-apps productivity focused browser tools: job tracking, budgeting, and uptime checks.">
+<div class="card-top"><h3>Productivity Apps</h3><span class="badge">Project</span></div>
+<p>Focused browser tools: job tracking, budgeting, and uptime checks.</p>
+<div class="meta">Productivity &middot; productivity-apps</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/productivity-apps">View project</a></div></article>
+<article class="card" data-cat="Business" data-search="eleanor&#x27;s ridge -eleanors-ridge business spreadsheet audit tool for checking workbook structure and formulas.">
+<div class="card-top"><h3>Eleanor&#x27;s Ridge</h3><span class="badge">Project</span></div>
+<p>Spreadsheet audit tool for checking workbook structure and formulas.</p>
+<div class="meta">Business &middot; -eleanors-ridge</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/-eleanors-ridge">View project</a></div></article>
+<article class="card" data-cat="Business" data-search="infernoxbt infernoxbt business trading dashboard and market tools.">
+<div class="card-top"><h3>InfernoXBT</h3><span class="badge">Project</span></div>
+<p>Trading dashboard and market tools.</p>
+<div class="meta">Business &middot; infernoxbt</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/infernoxbt">View project</a></div></article>
+<article class="card" data-cat="Business" data-search="invoice generator invoice-generator business create clean, printable invoices with line items and totals.">
+<div class="card-top"><h3>Invoice Generator</h3><span class="badge">Publishing</span></div>
+<p>Create clean, printable invoices with line items and totals.</p>
+<div class="meta">Business &middot; invoice-generator</div>
+<div class="actions"><span class="btn ghost" aria-disabled="true">Publishing soon</span></div></article>
+<article class="card" data-cat="Business" data-search="lead tracker lead-tracker business track sales leads, stages, and follow-ups in one list.">
+<div class="card-top"><h3>Lead Tracker</h3><span class="badge">Publishing</span></div>
+<p>Track sales leads, stages, and follow-ups in one list.</p>
+<div class="meta">Business &middot; lead-tracker</div>
+<div class="actions"><span class="btn ghost" aria-disabled="true">Publishing soon</span></div></article>
+<article class="card" data-cat="Business" data-search="margin calculator margin-calculator business work out profit margins, markups, and break-even prices.">
+<div class="card-top"><h3>Margin Calculator</h3><span class="badge">Publishing</span></div>
+<p>Work out profit margins, markups, and break-even prices.</p>
+<div class="meta">Business &middot; margin-calculator</div>
+<div class="actions"><span class="btn ghost" aria-disabled="true">Publishing soon</span></div></article>
+<article class="card" data-cat="Business" data-search="quote builder quote-builder business build client quotes with items, discounts, and tax.">
+<div class="card-top"><h3>Quote Builder</h3><span class="badge">Publishing</span></div>
+<p>Build client quotes with items, discounts, and tax.</p>
+<div class="meta">Business &middot; quote-builder</div>
+<div class="actions"><span class="btn ghost" aria-disabled="true">Publishing soon</span></div></article>
+<article class="card" data-cat="Business" data-search="subscription auditor subscription-auditor business audit recurring subscriptions and spot the ones to cancel.">
+<div class="card-top"><h3>Subscription Auditor</h3><span class="badge">Project</span></div>
+<p>Audit recurring subscriptions and spot the ones to cancel.</p>
+<div class="meta">Business &middot; subscription-auditor</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/subscription-auditor">View project</a></div></article>
+<article class="card" data-cat="Business" data-search="tokengate tokengate business token-gated access tools for digital content.">
+<div class="card-top"><h3>TokenGate</h3><span class="badge">Project</span></div>
+<p>Token-gated access tools for digital content.</p>
+<div class="meta">Business &middot; tokengate</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/tokengate">View project</a></div></article>
+<article class="card" data-cat="Developer Tools" data-search="apex command center apex-command-center developer tools a single-page command center tying the apex tools together.">
+<div class="card-top"><h3>APEX Command Center</h3><span class="badge">Project</span></div>
+<p>A single-page command center tying the APEX tools together.</p>
+<div class="meta">Developer Tools &middot; apex-command-center</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/apex-command-center">View project</a></div></article>
+<article class="card" data-cat="Developer Tools" data-search="apex vdom engine apex-vdom-engine developer tools a small virtual dom engine with diffing and patching.">
+<div class="card-top"><h3>APEX VDOM Engine</h3><span class="badge">Project</span></div>
+<p>A small virtual DOM engine with diffing and patching.</p>
+<div class="meta">Developer Tools &middot; apex-vdom-engine</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/apex-vdom-engine">View project</a></div></article>
+<article class="card" data-cat="Developer Tools" data-search="api inspector api-inspector developer tools inspect api requests and responses: headers, status, and payloads.">
+<div class="card-top"><h3>API Inspector</h3><span class="badge">Publishing</span></div>
+<p>Inspect API requests and responses: headers, status, and payloads.</p>
+<div class="meta">Developer Tools &middot; api-inspector</div>
+<div class="actions"><span class="btn ghost" aria-disabled="true">Publishing soon</span></div></article>
+<article class="card" data-cat="Developer Tools" data-search="autonomous orchestrator autonomous-orchestrator developer tools coordination framework with a skill registry and task scheduling.">
+<div class="card-top"><h3>Autonomous Orchestrator</h3><span class="badge">Project</span></div>
+<p>Coordination framework with a skill registry and task scheduling.</p>
+<div class="meta">Developer Tools &middot; autonomous-orchestrator</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/autonomous-orchestrator">View project</a></div></article>
+<article class="card" data-cat="Developer Tools" data-search="cron builder cron-builder developer tools build cron schedules visually and preview the next run times.">
+<div class="card-top"><h3>Cron Builder</h3><span class="badge">Publishing</span></div>
+<p>Build cron schedules visually and preview the next run times.</p>
+<div class="meta">Developer Tools &middot; cron-builder</div>
+<div class="actions"><span class="btn ghost" aria-disabled="true">Publishing soon</span></div></article>
+<article class="card" data-cat="Developer Tools" data-search="infernoxbt (typescript) infernoxbt1 developer tools typescript build of the infernoxbt trading tools.">
+<div class="card-top"><h3>InfernoXBT (TypeScript)</h3><span class="badge">Project</span></div>
+<p>TypeScript build of the InfernoXBT trading tools.</p>
+<div class="meta">Developer Tools &middot; infernoxbt1</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/infernoxbt1">View project</a></div></article>
+<article class="card" data-cat="Developer Tools" data-search="json formatter json-formatter developer tools format, validate, and minify json with clear error messages.">
+<div class="card-top"><h3>JSON Formatter</h3><span class="badge">Publishing</span></div>
+<p>Format, validate, and minify JSON with clear error messages.</p>
+<div class="meta">Developer Tools &middot; json-formatter</div>
+<div class="actions"><span class="btn ghost" aria-disabled="true">Publishing soon</span></div></article>
+<article class="card" data-cat="Developer Tools" data-search="regex tester regex-tester developer tools test regular expressions against sample text with live match highlighting.">
+<div class="card-top"><h3>Regex Tester</h3><span class="badge">Publishing</span></div>
+<p>Test regular expressions against sample text with live match highlighting.</p>
+<div class="meta">Developer Tools &middot; regex-tester</div>
+<div class="actions"><span class="btn ghost" aria-disabled="true">Publishing soon</span></div></article>
+<article class="card" data-cat="Finance" data-search="option sandbox option-sandbox finance explore options payoffs and strategies interactively.">
+<div class="card-top"><h3>Option Sandbox</h3><span class="badge">Project</span></div>
+<p>Explore options payoffs and strategies interactively.</p>
+<div class="meta">Finance &middot; option-sandbox</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/option-sandbox">View project</a></div></article>
+<article class="card" data-cat="Finance" data-search="wealth playbook toolkit wealth-playbook-toolkit finance python toolkit for dividend and portfolio planning math.">
+<div class="card-top"><h3>Wealth Playbook Toolkit</h3><span class="badge">Project</span></div>
+<p>Python toolkit for dividend and portfolio planning math.</p>
+<div class="meta">Finance &middot; wealth-playbook-toolkit</div>
+<div class="actions"><a class="btn ghost" href="https://github.com/shimrana00-ux/wealth-playbook-toolkit">View project</a></div></article>
+</div>
+<p class="empty" id="empty">No projects match that search.</p>
+</main>
+<footer>Built by Shimran Alam. Source for every project is on <a href="https://github.com/shimrana00-ux">GitHub</a>. MIT License.</footer>
+<script>
+var q=document.getElementById('q'),chips=[].slice.call(document.querySelectorAll('.chip')),cards=[].slice.call(document.querySelectorAll('.card')),active='All';
+function apply(){var term=q.value.trim().toLowerCase(),shown=0;
+cards.forEach(function(c){var okCat=active==='All'||c.dataset.cat===active||(active==='Live'&&c.querySelector('.badge.live'));
+var okTerm=!term||c.dataset.search.indexOf(term)>-1;var show=okCat&&okTerm;c.style.display=show?'':'none';if(show)shown++;});
+document.getElementById('empty').style.display=shown?'none':'block';}
+q.addEventListener('input',apply);
+chips.forEach(function(ch){ch.addEventListener('click',function(){chips.forEach(function(x){x.classList.remove('on')});ch.classList.add('on');active=ch.dataset.filter;apply();});});
+</script>
+</body>
+</html>
