@@ -53,7 +53,7 @@ jobs:
           assert page.is_file(), 'Missing umbrella directory'
           html=page.read_text(encoding='utf-8')
           records=re.findall(r'^\["([^"]+)","([^"]+)","([^"]+)"',html,re.M)
-          assert len(records)==50 and len({r[0] for r in records})==42, 'Directory must list 50 unique apps'
+          assert len(records)==50 and len({r[0] for r in records})==50, 'Directory must list 50 unique apps'
           apps=list((root/'apps').glob('*/index.html'))
           all_pages=list((root/'apps').rglob('index.html'))
           assert len(apps)==50, f'Expected 50 independent app previews, found {len(apps)}'
