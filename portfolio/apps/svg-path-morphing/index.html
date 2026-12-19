@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVG Path Morphing Suite</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:ui-sans-system, system-ui, -apple-system, "Segoe UI", sans-serif; background:#0d1017; color:#e9edf5; }
+  header { padding:18px 22px 4px; display:flex; flex-wrap:wrap; gap:10px; align-items:baseline; justify-content:space-between; }
+  h1 { margin:0; font-size:22px; } h1 span { color:#34d399; }
+  .sub { color:#97a3b8; font-size:13px; margin-top:3px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; padding:12px 22px 14px; font-size:13px; color:#c5cddd; }
+  button, select { background:#171e2b; color:#e9edf5; border:1px solid #2b3649; border-radius:8px; padding:7px 12px; font:inherit; cursor:pointer; }
+  button:hover { background:#202a3d; }
+  button.primary { background:#065f46; border-color:#059669; }
+  button.on { background:#064e3b; border-color:#10b981; }
+  label { display:flex; align-items:center; gap:7px; }
+  input[type=range] { accent-color:#10b981; width:110px; }
+  input[type=color] { width:34px; height:28px; border:1px solid #2b3649; border-radius:7px; background:none; padding:2px; cursor:pointer; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:16px; padding:0 22px; }
+  @media (max-width:820px) { main { grid-template-columns:1fr; } }
+  .stage { background:radial-gradient(700px 420px at 50% 35%, #16202c 0%, #0a0e15 75%); border:1px solid #243046; border-radius:14px; min-height:480px; display:grid; place-items:center; }
+  svg { width:min(78%, 460px); height:auto; overflow:visible; }
+  .panel { background:#111722; border:1px solid #243046; border-radius:14px; padding:14px; }
+  .panel h2 { font-size:13px; text-transform:uppercase; letter-spacing:.12em; color:#8fa0b8; margin:2px 0 10px; }
+  .shapes { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:16px; }
+  textarea { width:100%; height:150px; resize:vertical; background:#0a0e15; color:#a7f3d0; border:1px solid #243046; border-radius:9px; padding:9px; font:12px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  .row { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  #note { font-size:13px; color:#8fa0b8; margin-top:10px; min-height:18px; }
+  footer { padding:16px 22px 22px; color:#7d8aa0; font-size:13px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>SVG Path <span>Morphing</span> Suite</h1>
+    <div class="sub">Pick two shapes and watch one melt into the other. Export the frame you like as a real SVG file.</div>
+  </div>
+  <button class="primary" id="play">Pause</button>
+</header>
+
+<div class="bar">
+  <label>Speed <input id="speed" type="range" min="10" max="300" value="100"></label>
+  <label>Wobble <input id="wobble" type="range" min="0" max="100" value="28"></label>
+  <label>Fill <input id="fillA" type="color" value="#10b981"></label>
+  <label>to <input id="fillB" type="color" value="#38bdf8"></label>
+  <label><input id="outline" type="checkbox"> Outline only</label>
+  <label><input id="points" type="checkbox"> Show anchor points</label>
+  <label><input id="spin" type="checkbox" checked> Slow spin</label>
+</div>
+
+<main>
+  <div class="stage">
+    <svg id="art" viewBox="0 0 400 400" role="img" aria-label="Morphing shape">
+      <defs>
+        <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+          <stop id="stopA" offset="0" stop-color="#10b981"></stop>
+          <stop id="stopB" offset="1" stop-color="#38bdf8"></stop>
+        </linearGradient>
+      </defs>
+      <path id="shape" fill="url(#grad)"></path>
+      <g id="dots" fill="#fff"></g>
+    </svg>
+  </div>
+
+  <aside class="panel">
+    <h2>From</h2>
+    <div class="shapes" id="fromRow"></div>
+    <h2>To</h2>
+    <div class="shapes" id="toRow"></div>
+    <h2>Current path data</h2>
+    <textarea id="code" readonly spellcheck="false"></textarea>
+    <div class="row">
+      <button id="copy">Copy path</button>
+      <button id="download">Download .svg</button>
+      <button id="shuffle">Surprise me</button>
+    </div>
+    <div id="note"></div>
+  </aside>
+</main>
+
+<footer><span>Built by Shimran Alam</span><span>Hand-rolled point interpolation, no animation library</span></footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const N = 72;                 // every shape is resampled to this many points
+const CX = 200, CY = 200;
+
+// Each shape is just a radius as a function of angle, which makes
+// morphing easy: sample both, then blend point by point.
+const SHAPES = {
+  Blob:   a => 118 + 26 * Math.sin(a * 3 + 1.2) + 14 * Math.sin(a * 5),
+  Circle: () => 128,
+  Star:   a => 96 + 44 * Math.abs(Math.sin(a * 2.5)),
+  Heart:  a => { const s = Math.sin(a); return 104 + 34 * Math.pow(Math.abs(s), 0.7) * Math.sign(Math.cos(a) || 1) - 22 * Math.cos(a); },
+  Flower: a => 104 + 34 * Math.sin(a * 6),
+  Gear:   a => 112 + (Math.sin(a * 9) > 0 ? 20 : -12),
+  Drop:   a => 122 - 46 * Math.cos(a),
+  Square: a => 118 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) * 0.86,
+  Wave:   a => 112 + 30 * Math.sin(a * 2) + 18 * Math.cos(a * 4 + 2),
+};
+
+function sample(name) {
+  const f = SHAPES[name], pts = [];
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2, r = f(a);
+    pts.push([CX + Math.cos(a) * r, CY + Math.sin(a) * r]);
+  }
+  return pts;
+}
+
+// Catmull-Rom through the points, written out as cubic beziers
+function pathFrom(pts) {
+  let d = "";
+  for (let i = 0; i < N; i++) {
+    const p0 = pts[(i - 1 + N) % N], p1 = pts[i], p2 = pts[(i + 1) % N], p3 = pts[(i + 2) % N];
+    if (i === 0) d += "M" + p1[0].toFixed(1) + " " + p1[1].toFixed(1);
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += "C" + c1x.toFixed(1) + " " + c1y.toFixed(1) + " " + c2x.toFixed(1) + " " + c2y.toFixed(1)
+       + " " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+  }
+  return d + "Z";
+}
+
+let fromName = "Blob", toName = "Star", playing = true;
+let fromPts = sample(fromName), toPts = sample(toName);
+let currentD = "";
+
+function buildRow(el, get, set) {
+  el.innerHTML = "";
+  for (const name of Object.keys(SHAPES)) {
+    const b = document.createElement("button");
+    b.textContent = name;
+    if (name === get()) b.classList.add("on");
+    b.onclick = () => { set(name); refreshRows(); };
+    el.appendChild(b);
+  }
+}
+function refreshRows() {
+  buildRow($("fromRow"), () => fromName, n => { fromName = n; fromPts = sample(n); });
+  buildRow($("toRow"),   () => toName,   n => { toName = n;   toPts = sample(n); });
+}
+refreshRows();
+
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+let start = performance.now(), frozenAt = 0;
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const speed = +$("speed").value / 100;
+  const t = (playing ? now - start : frozenAt) / 1000 * speed;
+  const cycle = (Math.sin(t * 1.15) + 1) / 2;          // there and back
+  const k = ease(cycle);
+  const wob = +$("wobble").value / 100 * 16;
+  const rot = $("spin").checked ? t * 0.14 : 0;
+  const cosR = Math.cos(rot), sinR = Math.sin(rot);
+
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    let x = fromPts[i][0] + (toPts[i][0] - fromPts[i][0]) * k;
+    let y = fromPts[i][1] + (toPts[i][1] - fromPts[i][1]) * k;
+    const a = i / N * Math.PI * 2;
+    const w = Math.sin(a * 4 + t * 3.2) * wob;          // living edge
+    x += Math.cos(a) * w; y += Math.sin(a) * w;
+    const dx = x - CX, dy = y - CY;
+    pts.push([CX + dx * cosR - dy * sinR, CY + dx * sinR + dy * cosR]);
+  }
+
+  currentD = pathFrom(pts);
+  const shape = $("shape");
+  shape.setAttribute("d", currentD);
+  if ($("outline").checked) {
+    shape.setAttribute("fill", "none");
+    shape.setAttribute("stroke", $("fillA").value);
+    shape.setAttribute("stroke-width", "5");
+  } else {
+    shape.setAttribute("fill", "url(#grad)");
+    shape.removeAttribute("stroke");
+  }
+  $("stopA").setAttribute("stop-color", $("fillA").value);
+  $("stopB").setAttribute("stop-color", $("fillB").value);
+
+  const dots = $("dots");
+  if ($("points").checked) {
+    dots.innerHTML = pts.filter((_, i) => i % 3 === 0)
+      .map(p => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.2"/>').join("");
+  } else if (dots.innerHTML) dots.innerHTML = "";
+
+  if (document.activeElement !== $("code")) $("code").value = currentD;
+}
+requestAnimationFrame(frame);
+
+$("play").onclick = () => {
+  playing = !playing;
+  if (!playing) frozenAt = performance.now() - start;
+  else start = performance.now() - frozenAt;
+  $("play").textContent = playing ? "Pause" : "Play";
+};
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(currentD); $("note").textContent = "Path copied to your clipboard."; }
+  catch { $("code").select(); document.execCommand("copy"); $("note").textContent = "Path copied."; }
+};
+$("download").onclick = () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">\n'
+    + '  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+    + '<stop offset="0" stop-color="' + $("fillA").value + '"/>'
+    + '<stop offset="1" stop-color="' + $("fillB").value + '"/></linearGradient></defs>\n'
+    + '  <path fill="url(#g)" d="' + currentD + '"/>\n</svg>\n';
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+  a.download = fromName.toLowerCase() + "-to-" + toName.toLowerCase() + ".svg";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  $("note").textContent = "Saved " + a.download + " — drop it into any page or design tool.";
+};
+$("shuffle").onclick = () => {
+  const names = Object.keys(SHAPES);
+  fromName = names[(Math.random() * names.length) | 0];
+  do { toName = names[(Math.random() * names.length) | 0]; } while (toName === fromName);
+  fromPts = sample(fromName); toPts = sample(toName);
+  $("fillA").value = "#" + ((Math.random() * 0xffffff) | 0).toString(16).padStart(6, "0");
+  $("fillB").value = "#" + ((Math.random() * 0xffffff) | 0).toString(16).padStart(6, "0");
+  refreshRows();
+  $("note").textContent = fromName + " into " + toName + ".";
+};
+</script>
+</body>
+</html>
