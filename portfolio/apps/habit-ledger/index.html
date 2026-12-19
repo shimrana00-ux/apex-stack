@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Habit Ledger</title>
+<style>
+  :root{
+    --paper:#f7f3ea; --card:#fffdf7; --ink:#23201a; --muted:#7a7365;
+    --line:#e3dccb; --green:#2f7d4f; --green-soft:#dcefe2; --amber:#b97a1e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;padding:28px 16px 40px}
+  .wrap{max-width:880px;margin:0 auto}
+  header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+  h1{margin:0;font-size:34px;letter-spacing:.2px}
+  h1 span{color:var(--green)}
+  .sub{color:var(--muted);font-style:italic;margin-top:4px}
+  .weeknav{display:flex;align-items:center;gap:8px;font-family:system-ui,sans-serif}
+  button{font-family:system-ui,sans-serif;cursor:pointer;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);border-radius:8px;padding:7px 12px;font-size:14px}
+  button:hover{border-color:var(--green);color:var(--green)}
+  #weekLabel{font-weight:600;min-width:190px;text-align:center}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat b{display:block;font-size:26px;color:var(--green)}
+  .stat small{color:var(--muted);font-family:system-ui,sans-serif;font-size:12px;
+    text-transform:uppercase;letter-spacing:.08em}
+  .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;background:var(--green);width:0;transition:width .3s}
+  .ledger{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;min-width:640px}
+  th,td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:center}
+  th{font-family:system-ui,sans-serif;font-size:12px;text-transform:uppercase;
+    letter-spacing:.07em;color:var(--muted);font-weight:600}
+  th.today{color:var(--green)}
+  td.name,th.name{text-align:left;padding-left:16px;min-width:170px}
+  td.name{font-size:17px}
+  td.name small{display:block;color:var(--muted);font-family:system-ui,sans-serif;font-size:12px;margin-top:2px}
+  .dot{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);
+    background:transparent;font-size:16px;line-height:1;padding:0;color:transparent}
+  .dot:hover{border-color:var(--green)}
+  .dot.on{background:var(--green);border-color:var(--green);color:#fff}
+  .dot.today{box-shadow:0 0 0 3px var(--green-soft)}
+  .del{border:none;background:none;color:var(--muted);font-size:16px;padding:4px}
+  .del:hover{color:#b03a2e}
+  .empty{padding:34px;text-align:center;color:var(--muted);font-style:italic}
+  form.add{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  form.add input[type=text]{flex:1;min-width:200px;padding:10px 12px;font-size:15px;
+    border:1px solid var(--line);border-radius:8px;background:var(--card);font-family:inherit}
+  form.add select{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+  form.add button{background:var(--green);color:#fff;border-color:var(--green);padding:10px 18px}
+  form.add button:hover{background:#276b43;color:#fff}
+  .hint{color:var(--muted);font-size:13px;font-family:system-ui,sans-serif;margin-top:10px}
+  footer{margin-top:34px;text-align:center;color:var(--muted);font-size:13px;
+    font-family:system-ui,sans-serif}
+  @media(max-width:560px){.stats{grid-template-columns:1fr 1fr 1fr;gap:8px}
+    .stat b{font-size:20px} h1{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Habit <span>Ledger</span></h1>
+      <div class="sub">One row per habit, one honest mark per day.</div>
+    </div>
+    <div class="weeknav">
+      <button id="prevWeek" title="Previous week">&larr;</button>
+      <div id="weekLabel"></div>
+      <button id="nextWeek" title="Next week">&rarr;</button>
+      <button id="thisWeek">Today</button>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><b id="statWeek">0%</b><small>this week</small>
+      <div class="bar"><i id="weekBar"></i></div></div>
+    <div class="stat"><b id="statStreak">0</b><small>best current streak</small></div>
+    <div class="stat"><b id="statTotal">0</b><small>marks all time</small></div>
+  </section>
+
+  <div class="ledger">
+    <table>
+      <thead><tr id="headRow"></tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>No habits on the page yet. Add your first one below.</div>
+  </div>
+
+  <form class="add" id="addForm">
+    <input type="text" id="newName" placeholder="New habit, e.g. Read 20 minutes" maxlength="60" required>
+    <select id="newGoal" title="Days per week you are aiming for">
+      <option value="7">Every day</option>
+      <option value="5">5 days / week</option>
+      <option value="3">3 days / week</option>
+      <option value="1">Once a week</option>
+    </select>
+    <button type="submit">Add habit</button>
+  </form>
+  <p class="hint">Tap a circle to mark the day done, tap again to undo. Everything is saved
+     in your browser on this device, so the ledger is still here when you come back.</p>
+
+  <footer>Built by Shimran Alam</footer>
+</div>
+
+<script>
+"use strict";
+
+// state: habits = [{id, name, goal}], marks = {"habitId|2026-12-19": true}
+var KEY = "habit-ledger-v1";
+var state = load();
+var weekOffset = 0; // 0 = the week containing today
+
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  // first visit: a couple of starter rows so the page makes sense
+  return {
+    habits:[
+      {id:"h1", name:"Read 20 minutes", goal:5},
+      {id:"h2", name:"Walk after dinner", goal:7},
+      {id:"h3", name:"No phone in bed", goal:7}
+    ],
+    marks:{}
+  };
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+
+function dayKey(d){
+  var m = String(d.getMonth()+1).padStart(2,"0");
+  var day = String(d.getDate()).padStart(2,"0");
+  return d.getFullYear() + "-" + m + "-" + day;
+}
+function mondayOf(offset){
+  var d = new Date(); d.setHours(0,0,0,0);
+  var shift = (d.getDay() + 6) % 7; // Monday = 0
+  d.setDate(d.getDate() - shift + offset*7);
+  return d;
+}
+function weekDays(){
+  var mon = mondayOf(weekOffset), days = [];
+  for(var i=0;i<7;i++){
+    var d = new Date(mon); d.setDate(mon.getDate()+i); days.push(d);
+  }
+  return days;
+}
+function isMarked(habitId, d){ return !!state.marks[habitId + "|" + dayKey(d)]; }
+
+// consecutive marked days ending today (yesterday still counts, so a
+// streak does not look broken just because today is not done yet)
+function streak(habitId){
+  var d = new Date(); d.setHours(0,0,0,0);
+  if(!isMarked(habitId, d)) d.setDate(d.getDate()-1);
+  var n = 0;
+  while(isMarked(habitId, d)){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+
+function esc(s){
+  return s.replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+function render(){
+  var days = weekDays();
+  var todayKey = dayKey(new Date());
+  var fmt = {month:"short", day:"numeric"};
+  document.getElementById("weekLabel").textContent =
+    days[0].toLocaleDateString(undefined, fmt) + " - " +
+    days[6].toLocaleDateString(undefined, fmt) + ", " + days[6].getFullYear();
+
+  var names = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  var head = '<th class="name">Habit</th>';
+  days.forEach(function(d, i){
+    head += '<th class="' + (dayKey(d)===todayKey ? "today" : "") + '">' +
+            names[i] + "<br>" + d.getDate() + "</th>";
+  });
+  head += "<th></th>";
+  document.getElementById("headRow").innerHTML = head;
+
+  var body = document.getElementById("body");
+  document.getElementById("empty").hidden = state.habits.length > 0;
+  body.innerHTML = state.habits.map(function(h){
+    var doneThisWeek = days.filter(function(d){ return isMarked(h.id, d); }).length;
+    var cells = days.map(function(d){
+      var on = isMarked(h.id, d);
+      return '<td><button class="dot' + (on ? " on" : "") +
+        (dayKey(d)===todayKey ? " today" : "") + '" data-habit="' + h.id +
+        '" data-day="' + dayKey(d) + '" aria-label="Toggle ' + esc(h.name) +
+        " on " + dayKey(d) + '">&#10003;</button></td>';
+    }).join("");
+    return '<tr><td class="name">' + esc(h.name) +
+      "<small>" + doneThisWeek + " of " + h.goal + " this week &middot; streak " +
+      streak(h.id) + "</small></td>" + cells +
+      '<td><button class="del" data-del="' + h.id + '" title="Remove habit">&times;</button></td></tr>';
+  }).join("");
+
+  // summary numbers
+  var possible = 0, done = 0;
+  state.habits.forEach(function(h){
+    possible += Math.min(h.goal, 7);
+    done += Math.min(h.goal, days.filter(function(d){ return isMarked(h.id, d); }).length);
+  });
+  var pct = possible ? Math.round(done/possible*100) : 0;
+  document.getElementById("statWeek").textContent = pct + "%";
+  document.getElementById("weekBar").style.width = pct + "%";
+  document.getElementById("statStreak").textContent =
+    state.habits.reduce(function(best,h){ return Math.max(best, streak(h.id)); }, 0);
+  document.getElementById("statTotal").textContent = Object.keys(state.marks).length;
+}
+
+document.getElementById("body").addEventListener("click", function(e){
+  var dot = e.target.closest(".dot");
+  if(dot){
+    var k = dot.dataset.habit + "|" + dot.dataset.day;
+    if(state.marks[k]) delete state.marks[k]; else state.marks[k] = true;
+    save(); render(); return;
+  }
+  var del = e.target.closest("[data-del]");
+  if(del){
+    var habit = state.habits.find(function(h){ return h.id === del.dataset.del; });
+    if(habit && confirm('Remove "' + habit.name + '" and its history?')){
+      state.habits = state.habits.filter(function(h){ return h.id !== habit.id; });
+      Object.keys(state.marks).forEach(function(k){
+        if(k.indexOf(habit.id + "|") === 0) delete state.marks[k];
+      });
+      save(); render();
+    }
+  }
+});
+
+document.getElementById("addForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var name = document.getElementById("newName").value.trim();
+  if(!name) return;
+  state.habits.push({
+    id: "h" + Date.now().toString(36),
+    name: name,
+    goal: parseInt(document.getElementById("newGoal").value, 10)
+  });
+  document.getElementById("newName").value = "";
+  save(); render();
+});
+
+document.getElementById("prevWeek").onclick = function(){ weekOffset--; render(); };
+document.getElementById("nextWeek").onclick = function(){ weekOffset++; render(); };
+document.getElementById("thisWeek").onclick = function(){ weekOffset = 0; render(); };
+
+render();
+</script>
+</body>
+</html>
