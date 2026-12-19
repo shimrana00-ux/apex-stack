@@ -1,0 +1,68 @@
+# Portfolio functional QA — pass 1
+
+## Scope
+
+This first QA pass covers the 50 standalone portfolio products and all 3 nested Productivity tools: **53 HTML entry points total**.
+
+This is an engineering baseline, not a claim that all products are production-ready. Automated browser probes cannot replace deeper product-specific acceptance testing, security review, accessibility review, or testing against real user workflows.
+
+## Automated checks in the current suite
+
+- Repository and build checks validate the 50 unique portfolio records, 50 standalone app entry points, all 53 total HTML pages, and embedded JavaScript syntax.
+- Browser smoke checks open each of the 53 pages and verify HTTP success, a document title, visible page content, and no uncaught browser errors.
+- Product-specific interaction checks cover the portfolio search and filters; the 2048 game family; spreadsheet CSV import, XSS-safe preview and export; JSON formatting; regex matching/replacement; cron preview; API Inspector sample responses; invoice and quote editing; lead pipeline search; timestamp notes; and margin calculations/export.
+- Remaining products receive a safe generic interaction probe against an editable control, an appropriate visible action, a range control, or a canvas where available.
+- Mobile horizontal-overflow checks now include all 53 pages, including the three nested Productivity tools.
+- Game smoke tests seed a deterministic random source so a random initial board cannot create false failures.
+
+## Static audit observations
+
+The source inspection of all 53 HTML pages found:
+
+- All 53 pages have a document title.
+- 25 pages lack a meta description:
+  - API Inspector
+  - Audio Visualizer
+  - Clipboard Vault
+  - Cron Builder
+  - File Sorter
+  - Spaced Repetition Flashcards
+  - Fluid Dynamics
+  - GLSL Shader Sandbox
+  - Habit Ledger
+  - Invoice Generator
+  - JSON Formatter
+  - Lead Tracker
+  - Markdown Journal
+  - Particle Studio
+  - Procedural Particle Storm
+  - Quote Builder
+  - Receipt & Warranty Vault
+  - Regex Tester
+  - Session Manager
+  - Spatial Physics Canvas
+  - SVG Path Morphing Suite
+  - Timestamp Notes
+  - Volumetric Raymarching Studio
+  - WebGL Depth Distortion Engine
+  - Visual Workflow Builder
+- 52 pages lack a canonical URL tag.
+- 51 pages lack Open Graph title metadata.
+- A simple static source scan found explicit browser network API usage in PulseCheck (the endpoint monitor). This should be reviewed to ensure endpoint requests are user-initiated, explained, and safely handled.
+- No direct `eval()` or `new Function()` usage was found by the same static scan. This is a narrow scan, not a security certification.
+- Many tools use local browser storage. Their persistence, data-loss, import/export, and privacy behavior needs app-specific verification.
+
+## Known limitations and next fixes
+
+1. The generic interaction probe is not a full workflow test. Each product needs a defined happy path, invalid-input test, edge-case test, persistence test where applicable, and export/import test where applicable.
+2. Visual and keyboard accessibility need a dedicated pass: semantic labels, focus order, keyboard operability, contrast, reduced motion, and screen-reader behavior.
+3. Mobile overflow is checked automatically, but touch gestures and mobile-specific workflows still need manual or targeted automated tests.
+4. Local-only tools must say when data stays on the device and what happens if browser storage is cleared. Any network-enabled behavior must disclose its destination and purpose.
+5. Financial calculators must have independent known-answer tests, boundary tests, and clearly stated assumptions. They must not imply live market data or investment execution without verified integrations.
+6. Security-sensitive workflows need dedicated tests for untrusted input, CSV/HTML injection, URL validation, storage boundaries, and data export.
+
+## Release status
+
+The portfolio is still under active QA. Passing the smoke suite means only that the tested baseline checks passed for the current commit. It does not certify the product as production-ready.
+
+All current features remain free and unlocked. This QA effort does not add subscriptions, paywalls, or premium restrictions.
