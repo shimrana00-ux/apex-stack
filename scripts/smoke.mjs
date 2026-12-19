@@ -70,10 +70,27 @@ for (const slug of pages) {
       assert.match(await page.locator("#findings").innerText(), /duplicate row/i);
       await page.locator("#file").setInputFiles({name:"qa.csv",mimeType:"text/csv",buffer:Buffer.from('<img src=x onerror=alert(1)>,Amount\n<script>alert(2)</script>,10')});
       assert.equal(await page.locator("#preview img, #preview script").count(), 0, "CSV values must be escaped in preview");
+      await page.waitForFunction(() => document.querySelector("#preview")?.innerText.includes("<script>alert(2)</script>"));
       assert.ok((await page.locator("#preview").innerText()).includes("<script>alert(2)</script>"));
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       assert.match(download.suggestedFilename(), /eleanor-ridge-audit/);
-   } else if (topSlug === "json-formatter") {
+   } else if (topSlug === "option-sandbox") {
+      await page.locator("#type").selectOption("call");
+      await page.locator("#side").selectOption("short");
+      await page.locator("#calc").click();
+      const metricValues = async () => page.locator("#metrics .stat").evaluateAll(nodes => Object.fromEntries(nodes.map(node => [node.querySelector("small")?.textContent.trim(), node.querySelector("b")?.textContent.trim()])));
+      let metrics = await metricValues();
+      assert.equal(metrics["Max profit"], "$500.00", "short-call max profit must be limited to premium received");
+      assert.equal(metrics["Max loss"], "Unlimited", "short-call max loss must remain unlimited");
+      await page.locator("#type").selectOption("put");
+      await page.locator("#side").selectOption("short");
+      await page.locator("#strike").fill("100");
+      await page.locator("#premium").fill("5");
+      await page.locator("#calc").click();
+      metrics = await metricValues();
+      assert.equal(metrics["Max profit"], "$500.00", "short-put max profit must be limited to premium received");
+      assert.equal(metrics["Max loss"], "$9500.00", "short-put max loss must reflect strike less premium");
+    } else if (topSlug === "json-formatter") {
       await page.locator("#inp").fill('{"b":2,"a":1}');
       await page.locator("#fmt").click();
       assert.match(await page.locator("#out").innerText(), /"b"/);
@@ -142,7 +159,7 @@ for (const slug of pages) {
       await page.reload({ waitUntil: "domcontentloaded" });
       assert.match(await page.locator("#rows").innerText(), /QA Company/, "application should persist after reload");
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
-      assert.match(download.suggestedFilename(), /applytrack-applications\\.csv/);
+      assert.match(download.suggestedFilename(), /applytrack-applications\.csv/);
     } else {
       // General interaction probe: exercise one safe visible control and one editable field where present.
       const editable = page.locator('input[type="text"]:not([readonly]):not([disabled]), input[type="search"]:not([readonly]):not([disabled]), input[type="number"]:not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled])').first();
