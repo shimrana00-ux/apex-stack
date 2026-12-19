@@ -15,7 +15,7 @@ async function collect(dir, prefix = "") {
   return found;
 }
 const pages = await collect(root);
-if (pages.length !== 45) throw new Error(`Expected 45 browser pages (42 apps + 3 sub-apps), found ${pages.length}`);
+if (pages.length !== 52) throw new Error(`Expected 52 browser pages (49 apps + 3 sub-apps), found ${pages.length}`);
 
 const browser = await chromium.launch({ headless: true });
 const failures = [];
@@ -25,13 +25,13 @@ const failures = [];
     const response = await hub.goto("http://127.0.0.1:4173/portfolio/", { waitUntil: "domcontentloaded" });
     if (!response || response.status() !== 200) throw new Error("Umbrella directory did not return HTTP 200");
     const cards = hub.locator("article.card");
-    if (await cards.count() !== 42) throw new Error(`Expected 42 directory cards, found ${await cards.count()}`);
+    if (await cards.count() !== 49) throw new Error(`Expected 49 directory cards, found ${await cards.count()}`);
     await hub.locator('button[data-cat="Games"]').click();
     if (await cards.count() !== 12) throw new Error(`Expected 12 game cards, found ${await cards.count()}`);
     await hub.locator('button[data-cat="All"]').click();
     await hub.locator("#search").fill("Option Sandbox");
     if (await cards.count() !== 1) throw new Error("Portfolio search did not isolate Option Sandbox");
-    console.log("PASS portfolio directory: 42 cards, category filters and search");
+    console.log("PASS portfolio directory: 49 cards, category filters and search");
   } catch (error) {
     failures.push({ slug: "portfolio", error: String(error) });
     console.error(`FAIL portfolio: ${error}`);
