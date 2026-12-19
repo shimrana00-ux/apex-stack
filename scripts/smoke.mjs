@@ -45,6 +45,7 @@ for (const slug of pages) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   try {
+    const topSlug = slug.split("/")[0];
     if (["2048-classic","2048-cyber","fibonacci-2584","gravity-2048","zen-256","blitz-2048","alchemy-2048","antimatter-2048","power-up-2048","grandmaster-2048"].includes(topSlug)) {
       await page.addInitScript(() => { Math.random = () => 0; });
     }
@@ -53,8 +54,6 @@ for (const slug of pages) {
     assert.equal(response?.status(), 200, "page should return HTTP 200");
     assert.ok((await page.title()).trim(), "document title should exist");
     assert.ok((await page.locator("body").innerText()).trim().length > 20, "visible page content should exist");
-
-    const topSlug = slug.split("/")[0];
     if (["2048-classic","2048-cyber","fibonacci-2584","gravity-2048","zen-256","blitz-2048","alchemy-2048","antimatter-2048","power-up-2048","grandmaster-2048"].includes(topSlug)) {
       const board = page.locator(".board");
       assert.ok(await board.count(), "game board should render");
