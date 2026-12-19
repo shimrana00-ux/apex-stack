@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom GLSL Shader Sandbox</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:ui-sans-system, system-ui, -apple-system, "Segoe UI", sans-serif; background:#0c0e13; color:#e9edf6; }
+  header { padding:18px 22px 4px; display:flex; flex-wrap:wrap; gap:10px; align-items:baseline; justify-content:space-between; }
+  h1 { margin:0; font-size:22px; } h1 span { color:#a78bfa; }
+  .sub { color:#98a3b8; font-size:13px; margin-top:3px; }
+  main { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:16px; padding:14px 22px 0; }
+  @media (max-width:900px) { main { grid-template-columns:1fr; } }
+  canvas { display:block; width:100%; height:min(62vh,600px); border-radius:14px; border:1px solid #262f45; background:#05070b; touch-action:none; cursor:crosshair; }
+  .under { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 2px 0; font-size:13px; color:#c5cddd; }
+  button, select { background:#171d2b; color:#e9edf6; border:1px solid #2c3750; border-radius:8px; padding:7px 12px; font:inherit; cursor:pointer; }
+  button:hover { background:#202941; }
+  button.primary { background:#5b21b6; border-color:#7c3aed; }
+  label { display:flex; align-items:center; gap:7px; }
+  input[type=range] { accent-color:#8b5cf6; width:105px; }
+  .editor { display:flex; flex-direction:column; }
+  .editor .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:13px; color:#98a3b8; }
+  textarea { flex:1; min-height:430px; width:100%; resize:vertical; background:#090c12; color:#d6deee; border:1px solid #262f45; border-radius:12px; padding:14px; font:13px/1.6 ui-monospace, Menlo, Consolas, monospace; tab-size:2; }
+  textarea:focus { outline:2px solid #7c3aed66; border-color:#7c3aed; }
+  #log { margin-top:10px; font:12.5px/1.55 ui-monospace, Menlo, Consolas, monospace; white-space:pre-wrap; border-radius:10px; padding:10px 12px; background:#0e1420; border:1px solid #22304a; color:#86efac; min-height:44px; }
+  #log.bad { color:#fda4af; border-color:#5b2333; background:#1a0e14; }
+  code { background:#171d2b; border-radius:5px; padding:1px 5px; font-size:12px; }
+  footer { padding:16px 22px 22px; color:#7d8aa0; font-size:13px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Custom GLSL <span>Shader Sandbox</span></h1>
+    <div class="sub">Write a fragment shader, hit Run, see it live. Uniforms you get: <code>uTime</code> <code>uRes</code> <code>uMouse</code></div>
+  </div>
+  <div>
+    <select id="preset" aria-label="Preset"></select>
+    <button class="primary" id="run">Run shader</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <canvas id="gl"></canvas>
+    <div class="under">
+      <button id="pause">Pause time</button>
+      <button id="restart">Restart time</button>
+      <button id="shot">Save PNG</button>
+      <label>Speed <input id="speed" type="range" min="0" max="250" value="100"></label>
+      <span id="clock">t = 0.00s</span>
+    </div>
+  </section>
+
+  <section class="editor">
+    <div class="head"><span>fragment shader</span><span>Ctrl / Cmd + Enter to run</span></div>
+    <textarea id="src" spellcheck="false" aria-label="Fragment shader source"></textarea>
+    <div id="log">Ready.</div>
+  </section>
+</main>
+
+<footer><span>Built by Shimran Alam</span><span>Compiles in your browser with WebGL</span></footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const canvas = $("gl");
+const gl = canvas.getContext("webgl", { preserveDrawingBuffer: true });
+
+const HEADER = [
+  "precision highp float;",
+  "uniform float uTime;",
+  "uniform vec2 uRes;",
+  "uniform vec2 uMouse;",
+  ""
+].join("\n");
+
+const PRESETS = {
+  "Plasma": [
+    "void main() {",
+    "  vec2 uv = gl_FragCoord.xy / uRes;",
+    "  vec2 p = uv * 6.2831;",
+    "  float v = sin(p.x + uTime)",
+    "          + sin(p.y + uTime * 0.8)",
+    "          + sin((p.x + p.y) * 0.7 + uTime * 1.3)",
+    "          + sin(length(uv - uMouse) * 18.0 - uTime * 2.0);",
+    "  vec3 col = 0.5 + 0.5 * cos(6.2831 * (v * 0.14 + vec3(0.0, 0.33, 0.67)));",
+    "  gl_FragColor = vec4(col, 1.0);",
+    "}"
+  ].join("\n"),
+  "Kaleidoscope": [
+    "void main() {",
+    "  vec2 uv = (gl_FragCoord.xy * 2.0 - uRes) / min(uRes.x, uRes.y);",
+    "  float a = atan(uv.y, uv.x);",
+    "  float r = length(uv);",
+    "  float seg = 6.2831 / 8.0;",
+    "  a = abs(mod(a + uTime * 0.15, seg) - seg * 0.5);",
+    "  vec2 p = vec2(cos(a), sin(a)) * r;",
+    "  float v = sin((p.x * 6.0) + uTime) * cos((p.y * 6.0) - uTime);",
+    "  vec3 col = 0.5 + 0.5 * cos(6.2831 * (v * 0.4 + r * 0.35 + vec3(0.1, 0.4, 0.7)));",
+    "  gl_FragColor = vec4(col * smoothstep(1.5, 0.2, r), 1.0);",
+    "}"
+  ].join("\n"),
+  "Tunnel": [
+    "void main() {",
+    "  vec2 uv = (gl_FragCoord.xy * 2.0 - uRes) / min(uRes.x, uRes.y);",
+    "  uv -= (uMouse - 0.5) * 0.7;",
+    "  float r = max(length(uv), 0.001);",
+    "  float a = atan(uv.y, uv.x);",
+    "  float rings = 0.5 + 0.5 * sin(1.0 / r * 6.0 - uTime * 3.0);",
+    "  float spokes = 0.5 + 0.5 * sin(a * 10.0);",
+    "  vec3 col = mix(vec3(0.02, 0.03, 0.10), vec3(0.55, 0.25, 0.95), rings * spokes);",
+    "  col += vec3(0.1, 0.7, 0.9) * pow(rings, 6.0) * 0.6;",
+    "  gl_FragColor = vec4(col * clamp(r * 1.6, 0.0, 1.0), 1.0);",
+    "}"
+  ].join("\n"),
+  "Metaballs": [
+    "float ball(vec2 uv, vec2 c, float r) {",
+    "  return r * r / max(dot(uv - c, uv - c), 0.0001);",
+    "}",
+    "void main() {",
+    "  vec2 uv = gl_FragCoord.xy / uRes;",
+    "  uv.x *= uRes.x / uRes.y;",
+    "  vec2 m = uMouse; m.x *= uRes.x / uRes.y;",
+    "  float f = ball(uv, m, 0.16)",
+    "          + ball(uv, vec2(0.45 + 0.3 * sin(uTime * 0.9), 0.5 + 0.28 * cos(uTime * 1.2)), 0.15)",
+    "          + ball(uv, vec2(0.75 + 0.25 * cos(uTime * 0.7), 0.45 + 0.3 * sin(uTime * 0.8)), 0.13);",
+    "  vec3 col = mix(vec3(0.03, 0.04, 0.09), vec3(0.15, 0.85, 0.75), smoothstep(0.85, 1.0, f));",
+    "  col = mix(col, vec3(0.95, 0.45, 0.85), smoothstep(1.6, 2.4, f));",
+    "  gl_FragColor = vec4(col, 1.0);",
+    "}"
+  ].join("\n"),
+  "Blank starter": [
+    "void main() {",
+    "  vec2 uv = gl_FragCoord.xy / uRes;",
+    "  // try changing these numbers and pressing Run",
+    "  float glow = 0.18 / (0.12 + length(uv - uMouse));",
+    "  vec3 col = vec3(uv.x, uv.y, 0.65) * 0.45 + glow * vec3(0.4, 0.2, 0.9);",
+    "  gl_FragColor = vec4(col, 1.0);",
+    "}"
+  ].join("\n")
+};
+
+const VERT = "attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }";
+let prog = null, uni = {};
+
+function log(msg, bad) {
+  $("log").textContent = msg;
+  $("log").classList.toggle("bad", !!bad);
+}
+
+function build(userSrc) {
+  if (!gl) { log("WebGL is not available in this browser.", true); return false; }
+  function compile(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      // line numbers in the log count the header we prepend, so shift them back
+      const offset = HEADER.split("\n").length - 1;
+      const info = (gl.getShaderInfoLog(sh) || "unknown error").trim()
+        .replace(/ERROR:\s*0:(\d+):/g, (m, n) => "line " + Math.max(1, +n - offset) + ":");
+      gl.deleteShader(sh);
+      throw new Error(info);
+    }
+    return sh;
+  }
+  try {
+    const next = gl.createProgram();
+    gl.attachShader(next, compile(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(next, compile(gl.FRAGMENT_SHADER, HEADER + userSrc));
+    gl.linkProgram(next);
+    if (!gl.getProgramParameter(next, gl.LINK_STATUS))
+      throw new Error(gl.getProgramInfoLog(next) || "link failed");
+    if (prog) gl.deleteProgram(prog);
+    prog = next;
+    gl.useProgram(prog);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "p");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    uni = {};
+    for (const n of ["uTime", "uRes", "uMouse"]) uni[n] = gl.getUniformLocation(prog, n);
+    log("Compiled clean. Move your pointer over the canvas — uMouse follows it.");
+    return true;
+  } catch (e) {
+    log("That shader did not compile. The last working one is still running.\n" + e.message, true);
+    return false;
+  }
+}
+
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const r = canvas.getBoundingClientRect();
+  canvas.width = Math.round(r.width * dpr);
+  canvas.height = Math.round(r.height * dpr);
+  if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
+}
+addEventListener("resize", resize);
+
+let mouse = { x: 0.5, y: 0.5 };
+canvas.addEventListener("pointermove", e => {
+  const r = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - r.left) / r.width;
+  mouse.y = 1 - (e.clientY - r.top) / r.height;
+});
+
+// presets
+for (const name of Object.keys(PRESETS)) {
+  const o = document.createElement("option");
+  o.value = name; o.textContent = name;
+  $("preset").appendChild(o);
+}
+$("preset").onchange = () => { $("src").value = PRESETS[$("preset").value]; build($("src").value); };
+$("src").value = PRESETS["Plasma"];
+
+$("run").onclick = () => build($("src").value);
+$("src").addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") build($("src").value);
+  if (e.key === "Tab") {                       // keep tab inside the editor
+    e.preventDefault();
+    const t = e.target, s = t.selectionStart;
+    t.setRangeText("  ", s, t.selectionEnd, "end");
+  }
+});
+
+let playing = true, elapsed = 0, last = performance.now();
+$("pause").onclick = () => { playing = !playing; $("pause").textContent = playing ? "Pause time" : "Resume time"; };
+$("restart").onclick = () => { elapsed = 0; };
+$("shot").onclick = () => {
+  const a = document.createElement("a");
+  a.download = "shader.png"; a.href = canvas.toDataURL("image/png"); a.click();
+};
+
+resize();
+build($("src").value);
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.1); last = now;
+  if (playing) elapsed += dt * (+$("speed").value / 100);
+  $("clock").textContent = "t = " + elapsed.toFixed(2) + "s";
+  if (!gl || !prog) return;
+  gl.uniform1f(uni.uTime, elapsed);
+  gl.uniform2f(uni.uRes, canvas.width, canvas.height);
+  gl.uniform2f(uni.uMouse, mouse.x, mouse.y);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
