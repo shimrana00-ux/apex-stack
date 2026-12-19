@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visual Workflow Builder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#eef4f6;color:#17303a}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}header{padding:32px 0 4px}h1{margin:0;font-size:34px;letter-spacing:-.5px}header p{color:#5b7480;margin:8px 0 0}
+.grid{display:grid;grid-template-columns:1fr 320px 1fr;gap:16px;align-items:start;margin:20px 0 28px}@media(max-width:960px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #d7e4e9;border-radius:18px;padding:18px;box-shadow:0 2px 12px rgba(20,60,80,.05)}
+h2{margin:0 0 10px;font-size:18px}textarea{width:100%;min-height:340px;padding:12px;border:1px solid #c9dbe2;border-radius:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.55;resize:vertical;background:#fbfdfe;color:inherit}
+input,select{width:100%;padding:9px 10px;border:1px solid #c9dbe2;border-radius:10px;font:inherit;background:#fff}
+button{font:inherit;border:0;border-radius:10px;padding:9px 13px;cursor:pointer;background:#0e7490;color:#fff;font-weight:650}
+button.ghost{background:#e3eef2;color:#17414f}button.small{padding:5px 9px;font-size:13px}button.danger{background:#fbe3e3;color:#8b2e2e}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.meta{color:#6b8591;font-size:13px;margin-top:8px}
+.step{display:flex;gap:8px;align-items:center;background:#f0f7f9;border:1px solid #d7e8ee;border-radius:12px;padding:9px 10px;margin-bottom:8px}
+.step b{flex:1;font-size:14px}.num{background:#0e7490;color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.arrow{text-align:center;color:#9db9c4;margin:-2px 0 6px;font-size:14px}.empty{text-align:center;color:#7d99a5;padding:24px 6px}
+.preset{width:100%;text-align:left;margin-bottom:8px}footer{text-align:center;color:#7d99a5;padding:24px;font-size:14px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:#164e63;color:#fff;font-weight:700;padding:11px 18px;border-radius:99px;transition:.25s}#toast.show{transform:translateX(-50%)}
+</style></head><body><div class="wrap">
+<header><h1>🔀 Visual Workflow Builder</h1><p>Stack small text steps into a pipeline — clean a messy list in seconds, no spreadsheet required.</p></header>
+<div class="grid">
+<section class="card"><h2>1 · Input</h2>
+<textarea id="input" placeholder="Paste your text here, one item per line…"></textarea>
+<div class="meta" id="inStats"></div>
+<div class="row" style="margin-top:10px"><button class="ghost small" id="sampleBtn">Load sample list</button>
+<button class="ghost small" id="clearBtn">Clear</button></div></section>
+
+<section class="card"><h2>2 · Pipeline</h2><div id="steps"></div>
+<label style="font-size:13px;font-weight:600">Add a step</label>
+<select id="op" style="margin:6px 0 8px"></select>
+<div id="opArgs" class="row" style="margin-bottom:8px"></div>
+<button id="addBtn" style="width:100%">+ Add step</button>
+<h2 style="margin-top:22px">Presets</h2>
+<button class="ghost preset" data-preset="clean">🧹 Clean a list <span class="meta">trim → drop blanks → dedupe → sort</span></button>
+<button class="ghost preset" data-preset="names">🔤 Tidy names <span class="meta">trim → Title Case → sort A–Z</span></button>
+<button class="ghost preset" data-preset="numbered">🔢 Numbered list <span class="meta">drop blanks → add numbers</span></button>
+<p class="meta">Your pipeline is remembered in this browser.</p></section>
+
+<section class="card"><h2>3 · Output</h2>
+<textarea id="output" readonly placeholder="Your result appears here as you build…"></textarea>
+<div class="meta" id="outStats"></div>
+<div class="row" style="margin-top:10px"><button id="copyBtn">Copy result</button>
+<button class="ghost" id="downloadBtn">Download .txt</button>
+<button class="ghost" id="useBtn">Use as input ↺</button></div></section>
+</div></div>
+<footer>Built by Shimran Alam</footer><div id="toast">Copied ✓</div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const OPS={
+ trim:{label:'Trim whitespace',fn:ls=>ls.map(s=>s.trim())},
+ blanks:{label:'Remove empty lines',fn:ls=>ls.filter(s=>s.trim()!=='')},
+ dedupe:{label:'Remove duplicates',fn:ls=>[...new Set(ls)]},
+ sortAZ:{label:'Sort A → Z',fn:ls=>[...ls].sort((a,b)=>a.localeCompare(b))},
+ sortZA:{label:'Sort Z → A',fn:ls=>[...ls].sort((a,b)=>b.localeCompare(a))},
+ reverse:{label:'Reverse order',fn:ls=>[...ls].reverse()},
+ shuffle:{label:'Shuffle',fn:ls=>{let a=[...ls];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}},
+ upper:{label:'UPPERCASE',fn:ls=>ls.map(s=>s.toUpperCase())},
+ lower:{label:'lowercase',fn:ls=>ls.map(s=>s.toLowerCase())},
+ title:{label:'Title Case',fn:ls=>ls.map(s=>s.toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()))},
+ number:{label:'Add numbers (1. 2. 3.)',fn:ls=>ls.map((s,i)=>(i+1)+'. '+s)},
+ bullets:{label:'Add bullets (•)',fn:ls=>ls.map(s=>'• '+s)},
+ prefix:{label:'Add prefix…',args:['Prefix'],fn:(ls,a)=>ls.map(s=>a[0]+s)},
+ suffix:{label:'Add suffix…',args:['Suffix'],fn:(ls,a)=>ls.map(s=>s+a[0])},
+ replace:{label:'Find & replace…',args:['Find','Replace with'],fn:(ls,a)=>a[0]?ls.map(s=>s.split(a[0]).join(a[1]||'')):ls},
+ contains:{label:'Keep lines containing…',args:['Text'],fn:(ls,a)=>ls.filter(s=>s.toLowerCase().includes((a[0]||'').toLowerCase()))},
+ stripNums:{label:'Strip leading numbers',fn:ls=>ls.map(s=>s.replace(/^\s*\d+[.)]\s*/,''))},
+ commas:{label:'Join into one line (commas)',fn:ls=>ls.length?[ls.join(', ')]:[]},
+};
+let steps=JSON.parse(localStorage.getItem('workflow-builder-v1')||'null')||[{op:'trim'},{op:'blanks'},{op:'dedupe'},{op:'sortAZ'}];
+$('op').innerHTML=Object.entries(OPS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+function renderArgs(){let a=OPS[$('op').value].args||[];$('opArgs').innerHTML=a.map((p,i)=>`<input id="arg${i}" placeholder="${p}" style="flex:1">`).join('')}
+$('op').onchange=renderArgs;renderArgs();
+function stats(t){let ls=t?t.split('\n'):[];return ls.length+' lines · '+(t.trim()?t.trim().split(/\s+/).length:0)+' words · '+t.length+' characters'}
+function run(){
+ let text=$('input').value, lines=text===''?[]:text.split('\n');
+ for(let st of steps) lines=OPS[st.op].fn(lines,st.args||[]);
+ $('output').value=lines.join('\n');
+ $('inStats').textContent=stats(text);$('outStats').textContent=stats($('output').value);
+ localStorage.setItem('workflow-builder-v1',JSON.stringify(steps));
+ $('steps').innerHTML=steps.length?steps.map((st,i)=>`<div class="step"><span class="num">${i+1}</span>
+  <b>${OPS[st.op].label.replace('…','')}${st.args&&st.args.some(Boolean)?' <span class="meta">“'+esc(st.args.join(' → '))+'”</span>':''}</b>
+  <button class="ghost small" onclick="move(${i},-1)" ${i==0?'disabled':''}>↑</button>
+  <button class="ghost small" onclick="move(${i},1)" ${i==steps.length-1?'disabled':''}>↓</button>
+  <button class="danger small" onclick="removeStep(${i})">✕</button></div>${i<steps.length-1?'<div class="arrow">↓</div>':''}`).join('')
+ :'<div class="empty">No steps yet — the output matches the input.<br>Add a step below.</div>';
+}
+window.move=(i,d)=>{[steps[i],steps[i+d]]=[steps[i+d],steps[i]];run()};
+window.removeStep=i=>{steps.splice(i,1);run()};
+$('addBtn').onclick=()=>{let op=$('op').value,args=(OPS[op].args||[]).map((_,i)=>$('arg'+i).value);steps.push({op,args});run()};
+$('input').oninput=run;
+$('sampleBtn').onclick=()=>{$('input').value=['  bananas ','Apples','bananas','','  oranges','Apples','grapes  ','PEARS','apples'].join('\n');run()};
+$('clearBtn').onclick=()=>{$('input').value='';run();$('input').focus()};
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+ steps={clean:['trim','blanks','dedupe','sortAZ'],names:['trim','blanks','title','sortAZ'],numbered:['trim','blanks','number']}[b.dataset.preset].map(op=>({op}));run()});
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('output').value)}catch(e){$('output').select();document.execCommand('copy')}
+ let t=$('toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1400)};
+$('downloadBtn').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('output').value],{type:'text/plain'}));a.download='workflow-output.txt';a.click()};
+$('useBtn').onclick=()=>{$('input').value=$('output').value;run()};
+$('sampleBtn').click();
+</script></body></html>
