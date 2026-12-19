@@ -45,6 +45,9 @@ for (const slug of pages) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   try {
+    if (["2048-classic","2048-cyber","fibonacci-2584","gravity-2048","zen-256","blitz-2048","alchemy-2048","antimatter-2048","power-up-2048","grandmaster-2048"].includes(topSlug)) {
+      await page.addInitScript(() => { Math.random = () => 0; });
+    }
     const url = `http://127.0.0.1:4173/portfolio/apps/${slug.split("/").map(encodeURIComponent).join("/")}/`;
     const response = await page.goto(url, { waitUntil: "domcontentloaded" });
     assert.equal(response?.status(), 200, "page should return HTTP 200");
