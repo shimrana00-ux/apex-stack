@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spatial Physics Canvas</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: ui-sans-system, system-ui, -apple-system, "Segoe UI", sans-serif; background:#0e1116; color:#e8ecf3; }
+  header { display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between; padding:16px 20px 10px; }
+  h1 { font-size:22px; margin:0; letter-spacing:.2px; }
+  h1 span { color:#7dd3fc; }
+  .sub { color:#9aa7ba; font-size:13px; margin-top:3px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:6px 20px 14px; font-size:13px; color:#c3ccd9; }
+  button { background:#1b2330; color:#e8ecf3; border:1px solid #33415580; border-radius:8px; padding:7px 13px; cursor:pointer; font:inherit; }
+  button:hover { background:#243046; }
+  button.primary { background:#0369a1; border-color:#0284c7; }
+  label { display:flex; align-items:center; gap:7px; }
+  input[type=range] { accent-color:#38bdf8; width:110px; }
+  #wrap { padding:0 20px; }
+  canvas { display:block; width:100%; height:min(68vh, 640px); background:radial-gradient(900px 500px at 50% 0%, #16202e 0%, #0b0f16 70%); border:1px solid #263244; border-radius:14px; touch-action:none; cursor:grab; }
+  canvas:active { cursor:grabbing; }
+  .stats { display:flex; gap:18px; padding:10px 22px 4px; font-size:13px; color:#9aa7ba; font-variant-numeric:tabular-nums; }
+  .stats b { color:#e8ecf3; font-weight:600; }
+  footer { padding:14px 20px 22px; color:#7c8a9e; font-size:13px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+  kbd { background:#1b2330; border:1px solid #334155; border-bottom-width:2px; border-radius:5px; padding:0 5px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Spatial <span>Physics</span> Canvas</h1>
+    <div class="sub">Drag a ball to throw it. Click empty space to drop a new one.</div>
+  </div>
+  <div>
+    <button class="primary" id="burst">Burst +25</button>
+    <button id="shake">Shake</button>
+    <button id="pause">Pause</button>
+    <button id="clear">Clear</button>
+  </div>
+</header>
+
+<div class="bar">
+  <label>Gravity <input id="gravity" type="range" min="-1200" max="1800" value="900" step="20"></label>
+  <label>Bounciness <input id="bounce" type="range" min="0" max="98" value="82"></label>
+  <label>Ball size <input id="size" type="range" min="8" max="42" value="20"></label>
+  <label><input id="trails" type="checkbox" checked> Trails</label>
+  <label><input id="links" type="checkbox"> Link nearby</label>
+</div>
+
+<div id="wrap"><canvas id="stage"></canvas></div>
+<div class="stats">
+  <span>Bodies <b id="count">0</b></span>
+  <span>FPS <b id="fps">60</b></span>
+  <span>Collisions <b id="hits">0</b></span>
+  <span><kbd>Space</kbd> pause &nbsp;<kbd>B</kbd> burst &nbsp;<kbd>C</kbd> clear</span>
+</div>
+<footer><span>Built by Shimran Alam</span><span>Vanilla canvas, no libraries</span></footer>
+
+<script>
+"use strict";
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const $ = id => document.getElementById(id);
+
+let W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2);
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  W = r.width; H = r.height;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const b of bodies) { b.x = clamp(b.x, b.r, W - b.r); b.y = clamp(b.y, b.r, H - b.r); }
+}
+addEventListener("resize", resize);
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+const palette = ["#38bdf8","#fb7185","#facc15","#34d399","#a78bfa","#fb923c","#f472b6","#22d3ee"];
+
+let bodies = [], hits = 0, running = true, grabbed = null;
+let pointer = { x: 0, y: 0, px: 0, py: 0, down: false, moved: 0 };
+
+function spawn(x, y, r) {
+  r = r || rand(10, +$("size").value + 8);
+  bodies.push({
+    x: x ?? rand(r + 4, W - r - 4),
+    y: y ?? rand(r + 4, H * 0.45),
+    vx: rand(-160, 160), vy: rand(-40, 60),
+    r, m: r * r / 100,
+    color: palette[(Math.random() * palette.length) | 0],
+    spin: rand(-2, 2), angle: rand(0, 6.28)
+  });
+  if (bodies.length > 220) bodies.splice(0, bodies.length - 220);
+  $("count").textContent = bodies.length;
+}
+function burst(n) { for (let i = 0; i < n; i++) spawn(); }
+
+function step(dt) {
+  const g = +$("gravity").value;
+  const rest = +$("bounce").value / 100;
+  for (const b of bodies) {
+    if (b === grabbed) continue;
+    b.vy += g * dt;
+    b.vx *= 0.999; b.vy *= 0.999;
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.angle += b.spin * dt + b.vx * dt / Math.max(b.r, 1) * 0.4;
+    if (b.x < b.r)     { b.x = b.r;     b.vx =  Math.abs(b.vx) * rest; }
+    if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * rest; }
+    if (b.y < b.r)     { b.y = b.r;     b.vy =  Math.abs(b.vy) * rest; }
+    if (b.y > H - b.r) {
+      b.y = H - b.r; b.vy = -Math.abs(b.vy) * rest;
+      b.vx *= 0.985;                       // floor friction
+      if (Math.abs(b.vy) < 14 && Math.abs(g) > 50) b.vy = 0;
+    }
+  }
+  // circle vs circle, simple impulse with positional split
+  for (let i = 0; i < bodies.length; i++) {
+    for (let j = i + 1; j < bodies.length; j++) {
+      const a = bodies[i], b = bodies[j];
+      let dx = b.x - a.x, dy = b.y - a.y;
+      const min = a.r + b.r, d2 = dx * dx + dy * dy;
+      if (d2 >= min * min || d2 === 0) continue;
+      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, overlap = min - d;
+      const total = a.m + b.m;
+      if (a !== grabbed) { a.x -= nx * overlap * (b.m / total); a.y -= ny * overlap * (b.m / total); }
+      if (b !== grabbed) { b.x += nx * overlap * (a.m / total); b.y += ny * overlap * (a.m / total); }
+      const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+      const along = rvx * nx + rvy * ny;
+      if (along > 0) continue;
+      const jimp = -(1 + rest) * along / (1 / a.m + 1 / b.m);
+      if (a !== grabbed) { a.vx -= jimp * nx / a.m; a.vy -= jimp * ny / a.m; }
+      if (b !== grabbed) { b.vx += jimp * nx / b.m; b.vy += jimp * ny / b.m; }
+      if (along < -60) hits++;
+    }
+  }
+}
+
+function draw() {
+  if ($("trails").checked) { ctx.fillStyle = "rgba(11,15,22,0.32)"; ctx.fillRect(0, 0, W, H); }
+  else ctx.clearRect(0, 0, W, H);
+
+  ctx.strokeStyle = "rgba(148,163,184,0.07)"; ctx.lineWidth = 1;
+  for (let x = 40; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 40; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  if ($("links").checked) {
+    ctx.strokeStyle = "rgba(125,211,252,0.16)";
+    for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
+      const a = bodies[i], b = bodies[j], dx = a.x - b.x, dy = a.y - b.y;
+      if (dx * dx + dy * dy < 130 * 130) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    }
+  }
+
+  for (const b of bodies) {
+    const grad = ctx.createRadialGradient(b.x - b.r * .35, b.y - b.r * .4, b.r * .15, b.x, b.y, b.r);
+    grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.25, b.color); grad.addColorStop(1, shade(b.color));
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.2832); ctx.fill();
+    // a marker dot so rotation reads
+    ctx.fillStyle = "rgba(10,14,20,0.55)";
+    ctx.beginPath();
+    ctx.arc(b.x + Math.cos(b.angle) * b.r * .58, b.y + Math.sin(b.angle) * b.r * .58, Math.max(2, b.r * .13), 0, 6.2832);
+    ctx.fill();
+    if (b === grabbed) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, 6.2832); ctx.stroke(); }
+  }
+}
+function shade(hex) { // darken a #rrggbb for the gradient edge
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) * .45 | 0, g = (n >> 8 & 255) * .45 | 0, b = (n & 255) * .45 | 0;
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+let last = performance.now(), fpsShown = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+  if (now - fpsShown > 400) { $("fps").textContent = Math.round(1 / Math.max(dt, 1e-4)); $("hits").textContent = hits; fpsShown = now; }
+  if (running) { const sub = 3; for (let s = 0; s < sub; s++) step(dt / sub); }
+  draw();
+}
+
+function pos(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+canvas.addEventListener("pointerdown", e => {
+  const p = pos(e); pointer = { ...p, px: p.x, py: p.y, down: true, moved: 0 };
+  canvas.setPointerCapture(e.pointerId);
+  grabbed = null;
+  for (let i = bodies.length - 1; i >= 0; i--) {
+    const b = bodies[i];
+    if ((b.x - p.x) ** 2 + (b.y - p.y) ** 2 < (b.r + 6) ** 2) { grabbed = b; break; }
+  }
+  if (grabbed) { grabbed.vx = grabbed.vy = 0; }
+});
+canvas.addEventListener("pointermove", e => {
+  if (!pointer.down) return;
+  const p = pos(e);
+  pointer.moved += Math.abs(p.x - pointer.x) + Math.abs(p.y - pointer.y);
+  if (grabbed) {
+    grabbed.vx = (p.x - pointer.x) * 14; grabbed.vy = (p.y - pointer.y) * 14;
+    grabbed.x = clamp(p.x, grabbed.r, W - grabbed.r);
+    grabbed.y = clamp(p.y, grabbed.r, H - grabbed.r);
+  }
+  pointer.x = p.x; pointer.y = p.y;
+});
+canvas.addEventListener("pointerup", e => {
+  const p = pos(e);
+  if (!grabbed && pointer.moved < 6) spawn(p.x, p.y, +$("size").value);
+  grabbed = null; pointer.down = false;
+});
+
+$("burst").onclick = () => burst(25);
+$("shake").onclick = () => bodies.forEach(b => { b.vx += rand(-420, 420); b.vy -= rand(200, 620); });
+$("clear").onclick = () => { bodies = []; hits = 0; $("count").textContent = 0; ctx.clearRect(0, 0, W, H); };
+$("pause").onclick = togglePause;
+function togglePause() { running = !running; $("pause").textContent = running ? "Pause" : "Resume"; }
+addEventListener("keydown", e => {
+  if (e.code === "Space") { e.preventDefault(); togglePause(); }
+  else if (e.key === "b" || e.key === "B") burst(25);
+  else if (e.key === "c" || e.key === "C") $("clear").click();
+});
+
+resize();
+burst(36);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
