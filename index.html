@@ -20,7 +20,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="APEX STACK — Precision tower stacking game with Endless and Daily Challenge modes.">
 <title>APEX STACK</title>
 <style>
@@ -196,7 +196,7 @@
 </head>
 <body>
 <div class="game-wrap" id="wrap">
-  <canvas id="c"></canvas>
+  <canvas id="c" aria-label="APEX STACK game board. Tap, click, or press Space to drop the moving block."></canvas>
 
   <div class="hud">
     <div class="hud-group">
@@ -329,9 +329,15 @@ let started = false;
 function resize() {
   const nw = Math.max(320, wrap.clientWidth || window.innerWidth || 480);
   const nh = Math.max(480, wrap.clientHeight || window.innerHeight || 640);
-  if (canvas.width !== nw || canvas.height !== nh) {
-    W = canvas.width = nw;
-    H = canvas.height = nh;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pixelWidth = Math.round(nw * dpr);
+  const pixelHeight = Math.round(nh * dpr);
+  if (W !== nw || H !== nh || canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    W = nw;
+    H = nh;
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 }
 
