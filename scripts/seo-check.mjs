@@ -13,7 +13,7 @@ assert.equal(new Set(urls).size, urls.length, "Sitemap URLs must be unique");
 assert.ok(robots.includes(`${base}/sitemap.xml`), "robots.txt must reference the sitemap");
 assert.ok(portfolio.includes(`<link rel="canonical" href="${base}/portfolio/">`), "Portfolio canonical URL is missing");
 
-const jsonLdMatch = portfolio.match(/<script type="application\/ld\\+json">(.*?)<\/script>/s);
+const jsonLdMatch = portfolio.match(/<script type="application\/ld\+json">(.*?)<\/script>/s);
 assert.ok(jsonLdMatch, "Portfolio CollectionPage structured data is missing");
 const jsonLd = JSON.parse(jsonLdMatch[1]);
 assert.equal(jsonLd["@type"], "CollectionPage", "Expected CollectionPage schema");
