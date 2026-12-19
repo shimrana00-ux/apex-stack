@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio Visualizer</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:ui-sans-system, system-ui, -apple-system, "Segoe UI", sans-serif; background:#0b0e14; color:#e9edf6; }
+  header { padding:18px 22px 4px; display:flex; flex-wrap:wrap; gap:10px; align-items:baseline; justify-content:space-between; }
+  h1 { margin:0; font-size:22px; } h1 span { color:#fbbf24; }
+  .sub { color:#98a3b8; font-size:13px; margin-top:3px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; padding:12px 22px 14px; font-size:13px; color:#c5cddd; }
+  button, select { background:#171d2b; color:#e9edf6; border:1px solid #2c3750; border-radius:8px; padding:7px 12px; font:inherit; cursor:pointer; }
+  button:hover { background:#202941; }
+  button.primary { background:#92400e; border-color:#d97706; }
+  button.on { background:#78350f; border-color:#f59e0b; }
+  label { display:flex; align-items:center; gap:7px; }
+  input[type=range] { accent-color:#f59e0b; width:105px; }
+  #wrap { padding:0 22px; }
+  canvas { display:block; width:100%; height:min(58vh,560px); border-radius:14px; border:1px solid #262f45; background:radial-gradient(760px 460px at 50% 45%, #141c2a 0%, #080b11 75%); }
+  .keys { display:flex; gap:6px; padding:14px 22px 2px; flex-wrap:wrap; }
+  .key { flex:1 1 52px; padding:16px 0 10px; text-align:center; border-radius:10px; border:1px solid #2c3750; background:#121826; cursor:pointer; user-select:none; }
+  .key small { display:block; color:#8fa0b8; margin-top:4px; font-size:11px; }
+  .key.hit { background:#92400e; border-color:#f59e0b; }
+  #note { padding:8px 22px 0; font-size:13px; color:#98a3b8; min-height:20px; }
+  footer { padding:14px 22px 22px; color:#7d8aa0; font-size:13px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Audio <span>Visualizer</span></h1>
+    <div class="sub">Play the built-in synth, run the demo loop, or drop in your own audio file — everything is drawn from the live spectrum.</div>
+  </div>
+  <button class="primary" id="loop">Play demo loop</button>
+</header>
+
+<div class="bar">
+  <label>Style
+    <select id="style">
+      <option value="radial">Radial bars</option>
+      <option value="bars">Spectrum bars</option>
+      <option value="wave">Waveform</option>
+      <option value="mirror">Mirror bars</option>
+    </select>
+  </label>
+  <label>Waveform
+    <select id="wave">
+      <option value="sawtooth">Sawtooth</option>
+      <option value="square">Square</option>
+      <option value="triangle">Triangle</option>
+      <option value="sine">Sine</option>
+    </select>
+  </label>
+  <label>Volume <input id="vol" type="range" min="0" max="100" value="55"></label>
+  <label>Sensitivity <input id="sens" type="range" min="40" max="260" value="130"></label>
+  <button id="mic">Use microphone</button>
+  <button id="pick" type="button">Load audio file</button>
+  <input id="file" type="file" accept="audio/*" hidden>
+</div>
+
+<div id="wrap"><canvas id="stage"></canvas></div>
+<div id="note">Sound starts after your first tap or key press — browsers require that.</div>
+<div class="keys" id="keys"></div>
+<footer><span>Built by Shimran Alam</span><span>Web Audio analyser, drawn on canvas</span></footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const canvas = $("stage"), ctx = canvas.getContext("2d");
+let W = 0, H = 0;
+
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const r = canvas.getBoundingClientRect();
+  W = r.width; H = r.height;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", resize); resize();
+
+// ---- audio graph, built lazily on the first user gesture ----
+let ac = null, analyser = null, master = null, freq = null, timeData = null;
+function audio() {
+  if (ac) { if (ac.state === "suspended") ac.resume(); return ac; }
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  analyser = ac.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = 0.82;
+  master = ac.createGain();
+  master.gain.value = +$("vol").value / 100 * 0.5;
+  master.connect(analyser);
+  analyser.connect(ac.destination);
+  freq = new Uint8Array(analyser.frequencyBinCount);
+  timeData = new Uint8Array(analyser.fftSize);
+  return ac;
+}
+$("vol").oninput = () => { if (master) master.gain.value = +$("vol").value / 100 * 0.5; };
+
+function note(freqHz, when, dur) {
+  audio();
+  const t = when ?? ac.currentTime;
+  const osc = ac.createOscillator(), gain = ac.createGain(), filter = ac.createBiquadFilter();
+  osc.type = $("wave").value;
+  osc.frequency.value = freqHz;
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(3200, t);
+  filter.frequency.exponentialRampToValueAtTime(700, t + (dur || 0.9));
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(0.5, t + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.9));
+  osc.connect(filter); filter.connect(gain); gain.connect(master);
+  osc.start(t); osc.stop(t + (dur || 0.9) + 0.05);
+}
+function bass(freqHz, when, dur) {
+  const t = when, osc = ac.createOscillator(), gain = ac.createGain();
+  osc.type = "sine"; osc.frequency.value = freqHz;
+  gain.gain.setValueAtTime(0.55, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(gain); gain.connect(master);
+  osc.start(t); osc.stop(t + dur + 0.05);
+}
+
+// a little chord loop so there is something to look at right away
+const CHORDS = [
+  { bass: 110.00, notes: [220.00, 261.63, 329.63] },   // A minor
+  { bass: 87.31,  notes: [174.61, 220.00, 261.63] },   // F
+  { bass: 130.81, notes: [261.63, 329.63, 392.00] },   // C
+  { bass: 98.00,  notes: [196.00, 246.94, 293.66] }    // G
+];
+let loopTimer = null, step = 0;
+$("loop").onclick = () => {
+  audio();
+  if (loopTimer) {
+    clearInterval(loopTimer); loopTimer = null;
+    $("loop").textContent = "Play demo loop"; $("loop").classList.remove("on");
+    $("note").textContent = "Loop stopped.";
+    return;
+  }
+  $("loop").textContent = "Stop loop"; $("loop").classList.add("on");
+  $("note").textContent = "Playing an A minor – F – C – G loop. Try switching the style while it runs.";
+  const tick = () => {
+    const bar = CHORDS[(step >> 3) % 4], eighth = step % 8;
+    const t = ac.currentTime + 0.03;
+    if (eighth === 0) bass(bar.bass, t, 1.7);
+    if (eighth === 4) bass(bar.bass * 1.5, t, 0.8);
+    note(bar.notes[eighth % 3] * (eighth >= 6 ? 2 : 1), t, 0.55);
+    step++;
+  };
+  tick();
+  loopTimer = setInterval(tick, 240);
+};
+
+// ---- playable keys (A W S E D F T G Y H U J K) ----
+const KEYS = [
+  ["A","C",261.63],["W","C#",277.18],["S","D",293.66],["E","D#",311.13],
+  ["D","E",329.63],["F","F",349.23],["T","F#",369.99],["G","G",392.00],
+  ["Y","G#",415.30],["H","A",440.00],["U","A#",466.16],["J","B",493.88],["K","C",523.25]
+];
+for (const [key, name, hz] of KEYS) {
+  const el = document.createElement("div");
+  el.className = "key"; el.dataset.key = key;
+  el.innerHTML = name + "<small>" + key + "</small>";
+  const play = () => { note(hz); flash(el); };
+  el.addEventListener("pointerdown", play);
+  $("keys").appendChild(el);
+}
+function flash(el) { el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 180); }
+addEventListener("keydown", e => {
+  if (e.repeat) return;
+  const found = KEYS.find(k => k[0] === e.key.toUpperCase());
+  if (!found) return;
+  note(found[2]);
+  flash(document.querySelector('[data-key="' + found[0] + '"]'));
+});
+
+// ---- your own audio: file or microphone ----
+let fileSource = null, micStream = null;
+$("pick").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const file = $("file").files[0];
+  if (!file) return;
+  audio();
+  $("note").textContent = "Loading " + file.name + " …";
+  try {
+    const buf = await ac.decodeAudioData(await file.arrayBuffer());
+    if (fileSource) { try { fileSource.stop(); } catch {} }
+    fileSource = ac.createBufferSource();
+    fileSource.buffer = buf; fileSource.loop = true;
+    fileSource.connect(master);
+    fileSource.start();
+    $("note").textContent = "Playing " + file.name + " on loop. Pick another file to swap it.";
+  } catch {
+    $("note").textContent = "That file could not be decoded as audio. Try an mp3 or wav.";
+  }
+};
+$("mic").onclick = async () => {
+  audio();
+  if (micStream) {
+    micStream.getTracks().forEach(t => t.stop()); micStream = null;
+    $("mic").textContent = "Use microphone"; $("mic").classList.remove("on");
+    $("note").textContent = "Microphone off.";
+    return;
+  }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const src = ac.createMediaStreamSource(micStream);
+    src.connect(analyser);              // analyse only, never echo it back
+    $("mic").textContent = "Stop microphone"; $("mic").classList.add("on");
+    $("note").textContent = "Listening. Talk, hum, or clap — the mic is only drawn, not played back.";
+  } catch {
+    $("note").textContent = "Microphone permission was not granted, so there is nothing to draw from it.";
+  }
+};
+
+// ---- drawing ----
+function level(i, count) {
+  // log-ish spacing so the bass does not eat the whole picture
+  const idx = Math.floor(Math.pow(i / count, 1.7) * freq.length * 0.72);
+  return freq[idx] / 255 * (+$("sens").value / 100);
+}
+function draw(now) {
+  requestAnimationFrame(draw);
+  ctx.clearRect(0, 0, W, H);
+  const style = $("style").value;
+  const idle = !analyser;
+  if (analyser) { analyser.getByteFrequencyData(freq); analyser.getByteTimeDomainData(timeData); }
+  else { freq = new Uint8Array(1024); timeData = new Uint8Array(2048).fill(128); }
+
+  // when nothing has played yet, breathe gently so the page is not dead
+  const fake = i => idle ? 0.16 + 0.13 * Math.sin(now / 620 + i * 0.35) : level(i, 96);
+
+  if (style === "radial") {
+    const cx = W / 2, cy = H / 2, base = Math.min(W, H) * 0.21, count = 96;
+    let sum = 0;
+    for (let i = 0; i < count; i++) {
+      const v = fake(i); sum += v;
+      const a = i / count * Math.PI * 2 - Math.PI / 2;
+      const len = 14 + v * Math.min(W, H) * 0.26;
+      ctx.strokeStyle = "hsl(" + (38 + v * 160) + " 92% " + (52 + v * 22) + "%)";
+      ctx.lineWidth = Math.max(2, Math.min(W, H) / 130);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * base, cy + Math.sin(a) * base);
+      ctx.lineTo(cx + Math.cos(a) * (base + len), cy + Math.sin(a) * (base + len));
+      ctx.stroke();
+    }
+    const pulse = base * 0.82 + (sum / count) * 26;
+    const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, pulse);
+    grad.addColorStop(0, "rgba(251,191,36,0.95)");
+    grad.addColorStop(1, "rgba(217,119,6,0.12)");
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(cx, cy, pulse, 0, 6.2832); ctx.fill();
+  } else if (style === "bars" || style === "mirror") {
+    const count = 72, bw = W / count;
+    for (let i = 0; i < count; i++) {
+      const v = idle ? fake(i) : level(i, count);
+      const h = Math.max(3, v * H * (style === "mirror" ? 0.44 : 0.86));
+      ctx.fillStyle = "hsl(" + (38 + v * 170) + " 92% " + (50 + v * 24) + "%)";
+      if (style === "mirror") {
+        ctx.fillRect(i * bw + 1.5, H / 2 - h, bw - 3, h);
+        ctx.globalAlpha = 0.45;
+        ctx.fillRect(i * bw + 1.5, H / 2, bw - 3, h);
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.fillRect(i * bw + 1.5, H - h, bw - 3, h);
+      }
+    }
+  } else {  // waveform
+    ctx.lineWidth = 3; ctx.strokeStyle = "#fbbf24";
+    ctx.shadowColor = "rgba(251,191,36,0.55)"; ctx.shadowBlur = 14;
+    ctx.beginPath();
+    const n = timeData.length;
+    for (let i = 0; i < n; i += 4) {
+      const x = i / n * W;
+      const y = idle
+        ? H / 2 + Math.sin(i / 90 + now / 480) * 26
+        : H / 2 + (timeData[i] / 128 - 1) * H * 0.42 * (+$("sens").value / 130);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(148,163,184,0.25)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+  }
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
