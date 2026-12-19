@@ -71,6 +71,22 @@ for (const slug of pages) {
       assert.ok((await page.locator("#preview").innerText()).includes("<script>alert(2)</script>"));
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       assert.match(download.suggestedFilename(), /eleanor-ridge-audit/);
+   } else if (topSlug === "option-sandbox") {
+      await page.locator("#type").selectOption("call");
+      await page.locator("#side").selectOption("short");
+      await page.locator("#calc").click();
+      const metricValues = async () => page.locator("#metrics .stat").evaluateAll(nodes => Object.fromEntries(nodes.map(node => [node.querySelector("small")?.textContent.trim(), node.querySelector("b")?.textContent.trim()])));
+      let metrics = await metricValues();
+      assert.equal(metrics["Max profit"], "$500.00", "short-call max profit must be limited to premium received");
+      assert.equal(metrics["Max loss"], "Unlimited", "short-call max loss must remain unlimited");
+      await page.locator("#type").selectOption("put");
+      await page.locator("#side").selectOption("short");
+      await page.locator("#strike").fill("100");
+      await page.locator("#premium").fill("5");
+      await page.locator("#calc").click();
+      metrics = await metricValues();
+      assert.equal(metrics["Max profit"], "$500.00", "short-put max profit must be limited to premium received");
+      assert.equal(metrics["Max loss"], "$9500.00", "short-put max loss must reflect strike less premium");
    } else if (topSlug === "json-formatter") {
       await page.locator("#inp").fill('{"b":2,"a":1}');
       await page.locator("#fmt").click();
