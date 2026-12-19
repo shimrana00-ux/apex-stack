@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workspace Session Manager</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#f6f3fb;color:#2b2140}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}header{padding:34px 0 6px}h1{margin:0;font-size:34px;letter-spacing:-.5px}header p{color:#6f6390;margin:8px 0 0}
+.card{background:#fff;border:1px solid #e4dcf5;border-radius:18px;padding:18px;box-shadow:0 2px 12px rgba(70,40,140,.06)}
+.top{display:grid;grid-template-columns:1fr auto;gap:12px;margin:20px 0;align-items:center}@media(max-width:700px){.top{grid-template-columns:1fr}}
+input,select{width:100%;padding:11px;border:1px solid #d9cfee;border-radius:11px;font:inherit;background:#fdfbff}
+button{font:inherit;border:0;border-radius:11px;padding:10px 14px;cursor:pointer;background:#6d28d9;color:#fff;font-weight:650;white-space:nowrap}
+button.ghost{background:#efe9fb;color:#4c1d95}button.small{padding:6px 10px;font-size:13px}button.danger{background:#fbe3e8;color:#9b2340}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-bottom:28px}
+.session h2{margin:0;font-size:19px}.dot{width:13px;height:13px;border-radius:50%;flex:none}
+.link{display:flex;gap:9px;align-items:center;padding:8px 0;border-bottom:1px solid #f0eaf9}.link:last-of-type{border:0}
+.fav{width:22px;height:22px;border-radius:6px;flex:none;background:#efe9fb;color:#6d28d9;display:grid;place-items:center;font-size:12px;font-weight:800;text-transform:uppercase}
+.link a{color:#3b2a63;text-decoration:none;font-weight:550;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.link a:hover{text-decoration:underline}
+.host{color:#968bb3;font-size:12px}.meta{color:#8577a8;font-size:13px}.empty{text-align:center;color:#8577a8;padding:40px 10px}
+.addlink{display:grid;grid-template-columns:1fr 1.4fr auto;gap:7px;margin-top:12px}.addlink input{padding:8px 9px;font-size:14px}
+footer{text-align:center;color:#968bb3;padding:24px;font-size:14px}
+</style></head><body><div class="wrap">
+<header><h1>🗂️ Workspace Session Manager</h1><p>Group the tabs for each job, class, or project — then reopen the whole set in one click.</p></header>
+
+<div class="top"><input id="q" placeholder="Search sessions and links…">
+<div class="row"><button class="ghost" id="exportBtn">Export</button>
+<button class="ghost" onclick="document.getElementById('file').click()">Import</button><input id="file" type="file" accept=".json" hidden></div></div>
+
+<form class="card row" id="newSession" style="margin-bottom:16px">
+<input id="sName" required placeholder="New session name — e.g. Morning classes" style="flex:2">
+<select id="sColor" style="flex:1"><option value="#6d28d9">Purple</option><option value="#0e7490">Teal</option><option value="#b45309">Amber</option><option value="#15803d">Green</option><option value="#be185d">Pink</option><option value="#1d4ed8">Blue</option></select>
+<button>+ Create session</button></form>
+
+<div class="meta" id="summary" style="margin-bottom:12px"></div>
+<div class="grid" id="grid"></div>
+</div>
+<footer>Built by Shimran Alam</footer>
+<script>
+const KEY='session-manager-v1';const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sessions=JSON.parse(localStorage.getItem(KEY)||'null');
+if(!sessions){sessions=[
+{id:1,name:'Study session',color:'#6d28d9',links:[{title:'Khan Academy',url:'https://www.khanacademy.org'},{title:'Wikipedia',url:'https://www.wikipedia.org'},{title:'WolframAlpha',url:'https://www.wolframalpha.com'}]},
+{id:2,name:'Daily reading',color:'#0e7490',links:[{title:'Hacker News',url:'https://news.ycombinator.com'},{title:'BBC News',url:'https://www.bbc.com/news'}]}];save();}
+function save(){localStorage.setItem(KEY,JSON.stringify(sessions))}
+function cleanUrl(u){u=u.trim();return /^https?:\/\//i.test(u)?u:'https://'+u}
+function host(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}}
+function render(){
+ let q=$('q').value.toLowerCase();
+ let total=sessions.reduce((a,s)=>a+s.links.length,0);
+ $('summary').textContent=sessions.length+' sessions · '+total+' saved links · stored only in this browser';
+ let rows=sessions.filter(s=>s.name.toLowerCase().includes(q)||s.links.some(l=>(l.title+' '+l.url).toLowerCase().includes(q)));
+ $('grid').innerHTML=rows.length?rows.map(s=>`<section class="card session">
+  <div class="row" style="justify-content:space-between"><div class="row"><span class="dot" style="background:${esc(s.color)}"></span><h2>${esc(s.name)}</h2></div>
+  <span class="meta">${s.links.length} link${s.links.length==1?'':'s'}</span></div>
+  <div style="margin:8px 0">${s.links.length?s.links.map((l,i)=>`<div class="link">
+    <span class="fav">${esc(host(l.url).charAt(0))}</span>
+    <a href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(l.url)}">${esc(l.title||host(l.url))}</a>
+    <span class="host">${esc(host(l.url))}</span>
+    <button class="danger small" onclick="delLink(${s.id},${i})" title="Remove link">✕</button></div>`).join('')
+   :'<p class="meta">No links yet — add your first one below.</p>'}</div>
+  <form class="addlink" onsubmit="return addLink(event,${s.id})">
+    <input name="title" placeholder="Title"><input name="url" required placeholder="example.com"><button class="small">Add</button></form>
+  <div class="row" style="margin-top:13px">
+    <button class="small" onclick="openAll(${s.id})" ${s.links.length?'':'disabled'}>Open all ↗</button>
+    <button class="ghost small" onclick="renameSession(${s.id})">Rename</button>
+    <button class="danger small" onclick="delSession(${s.id})">Delete session</button></div></section>`).join('')
+ :'<div class="card empty" style="grid-column:1/-1">Nothing matches that search.</div>';
+}
+window.addLink=(e,id)=>{e.preventDefault();let f=e.target,s=sessions.find(x=>x.id===id);
+ s.links.push({title:f.title.value.trim(),url:cleanUrl(f.url.value)});save();render();return false};
+window.delLink=(id,i)=>{sessions.find(x=>x.id===id).links.splice(i,1);save();render()};
+window.delSession=id=>{let s=sessions.find(x=>x.id===id);if(confirm('Delete “'+s.name+'” and its '+s.links.length+' links?')){sessions=sessions.filter(x=>x.id!==id);save();render()}};
+window.renameSession=id=>{let s=sessions.find(x=>x.id===id),n=prompt('Session name',s.name);if(n&&n.trim()){s.name=n.trim();save();render()}};
+window.openAll=id=>{let s=sessions.find(x=>x.id===id);
+ s.links.forEach(l=>window.open(l.url,'_blank','noopener'));
+ alert('Opening '+s.links.length+' tabs. If only one opened, allow pop-ups for this page and try again.')};
+$('newSession').onsubmit=e=>{e.preventDefault();sessions.unshift({id:Date.now(),name:$('sName').value.trim(),color:$('sColor').value,links:[]});save();e.target.reset();render()};
+$('q').oninput=render;
+$('exportBtn').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(sessions,null,2)],{type:'application/json'}));a.download='workspace-sessions.json';a.click()};
+$('file').onchange=e=>{let f=e.target.files[0];if(f)f.text().then(t=>{let d=JSON.parse(t);if(Array.isArray(d)){sessions=d;save();render()}else alert('That file does not look like a sessions export.')}).catch(()=>alert('Could not read that file.'))};
+render();
+</script></body></html>
