@@ -41,6 +41,25 @@ jobs:
           print(f'Validated {entry} and {len(scripts)} inline script blocks')
           PY
           node --check /tmp/app.js
+      - name: Validate umbrella directory and every published app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root=Path('portfolio')
+          page=root/'index.html'
+          assert page.is_file(), 'Missing umbrella directory'
+          html=page.read_text(encoding='utf-8')
+          records=re.findall(r'^\["([^"]+)","([^"]+)","([^"]+)"',html,re.M)
+          assert len(records)==42 and len({r[0] for r in records})==42, 'Directory must list 42 unique apps'
+          apps=list((root/'apps').glob('*/index.html'))
+          assert len(apps)==19, f'Expected 19 app previews, found {len(apps)}'
+          for app in apps:
+              scripts=re.findall(r'<script[^>]*>(.*?)</script>',app.read_text(encoding='utf-8'),re.S|re.I)
+              Path('/tmp/'+app.parent.name+'.js').write_text('\n'.join(scripts))
+          print(f'Validated 42 directory records and {len(apps)} app preview pages')
+          PY
+          for file in /tmp/*.js; do node --check "$file"; done
       - uses: actions/configure-pages@v5
         with:
           enablement: true
