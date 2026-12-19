@@ -75,15 +75,15 @@ for (const slug of pages) {
       await page.locator("#type").selectOption("call");
       await page.locator("#side").selectOption("short");
       await page.locator("#calc").click();
-      assert.match(await page.locator("#metrics").innerText(), /Max profit\\s*\\$?500\\.00/i, "short-call max profit must be limited to premium received");
-      assert.match(await page.locator("#metrics").innerText(), /Max loss\\s*Unlimited/i, "short-call max loss must remain unlimited");
+      assert.match(await page.locator("#metrics").innerText(), /\\$500\\.00\\s*Max profit/i, "short-call max profit must be limited to premium received");
+      assert.match(await page.locator("#metrics").innerText(), /Unlimited\\s*Max loss/i, "short-call max loss must remain unlimited");
       await page.locator("#type").selectOption("put");
       await page.locator("#side").selectOption("short");
       await page.locator("#strike").fill("100");
       await page.locator("#premium").fill("5");
       await page.locator("#calc").click();
-      assert.match(await page.locator("#metrics").innerText(), /Max profit\\s*\\$?500\\.00/i, "short-put max profit must be limited to premium received");
-      assert.match(await page.locator("#metrics").innerText(), /Max loss\\s*\\$?9500\\.00/i, "short-put max loss must reflect strike less premium");
+      assert.match(await page.locator("#metrics").innerText(), /\\$500\\.00\\s*Max profit/i, "short-put max profit must be limited to premium received");
+      assert.match(await page.locator("#metrics").innerText(), /\\$9500\\.00\\s*Max loss/i, "short-put max loss must reflect strike less premium");
    } else if (topSlug === "json-formatter") {
       await page.locator("#inp").fill('{"b":2,"a":1}');
       await page.locator("#fmt").click();
