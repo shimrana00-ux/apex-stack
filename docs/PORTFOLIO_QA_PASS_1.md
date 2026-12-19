@@ -48,7 +48,7 @@ The source inspection of all 53 HTML pages found:
   - Visual Workflow Builder
 - 52 pages lack a canonical URL tag.
 - 51 pages lack Open Graph title metadata.
-- A simple static source scan found explicit browser network API usage in PulseCheck (the endpoint monitor). This should be reviewed to ensure endpoint requests are user-initiated, explained, and safely handled.
+- A byte-for-byte content comparison found that `infernoxbt1` and `wealth-playbook-toolkit` are exact duplicate HTML files, even though they are listed as separate products. This needs a product-identity decision and should not be counted as two distinct functional products until differentiated.\n- A simple static source scan found explicit browser network API usage in PulseCheck (the endpoint monitor). This should be reviewed to ensure endpoint requests are user-initiated, explained, and safely handled.
 - No direct `eval()` or `new Function()` usage was found by the same static scan. This is a narrow scan, not a security certification.
 - Many tools use local browser storage. Their persistence, data-loss, import/export, and privacy behavior needs app-specific verification.
 
