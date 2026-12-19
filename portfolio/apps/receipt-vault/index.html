@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Receipt &amp; Warranty Vault</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#f4f1ea;color:#22201b}
+header{background:#1d2a24;color:#f7f3e8;padding:28px 20px} .wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+h1{margin:0;font-size:32px;letter-spacing:-.5px}header p{color:#c9d4c5;margin:8px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}
+.stat,.card{background:#fff;border:1px solid #e3ddd0;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(60,50,20,.05)}
+.stat b{font-size:26px;display:block}.stat span{color:#77705f;font-size:13px}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}@media(max-width:800px){.grid{grid-template-columns:1fr}}
+label{font-size:13px;font-weight:600;display:block;margin:12px 0 5px}input,select,textarea{width:100%;padding:10px 11px;border:1px solid #d8d0bf;border-radius:10px;font:inherit;background:#fffdf8}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;background:#276749;color:#fff;font-weight:600}
+button.ghost{background:#eee8da;color:#333}button.small{padding:6px 10px;font-size:13px}button.danger{background:#f3d9d7;color:#8b2e2e}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.toolbar input{flex:2}.toolbar select{flex:1}
+.item{display:flex;justify-content:space-between;gap:14px;padding:15px 0;border-bottom:1px solid #eee6d6}.item:last-child{border:0}
+.item h3{margin:0 0 4px;font-size:17px}.meta{color:#77705f;font-size:13px;line-height:1.55}.price{font-weight:800;font-size:18px;text-align:right}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700}.ok{background:#dcefe2;color:#1e5c3a}.soon{background:#fdeec8;color:#7a5410}.gone{background:#f6d8d8;color:#8b2e2e}
+.empty{text-align:center;color:#888;padding:36px 10px}footer{text-align:center;color:#8a8270;padding:28px;font-size:14px}
+</style></head><body>
+<header><div class="wrap"><h1>🧾 Receipt &amp; Warranty Vault</h1><p>Keep purchases, prices, and warranty end dates in one place — before something breaks.</p></div></header>
+<main class="wrap">
+<section class="stats" id="stats"></section>
+<div class="grid">
+<section class="card"><h2 style="margin-top:0">Add a purchase</h2>
+<form id="form">
+<label>Item</label><input id="name" required placeholder="e.g. Wireless headphones">
+<label>Store</label><input id="store" placeholder="e.g. Best Buy">
+<div class="row"><div style="flex:1"><label>Price ($)</label><input id="price" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div style="flex:1"><label>Category</label><select id="cat"><option>Electronics</option><option>Appliance</option><option>Furniture</option><option>Tools</option><option>Vehicle</option><option>Other</option></select></div></div>
+<div class="row"><div style="flex:1"><label>Purchase date</label><input id="date" type="date" required></div>
+<div style="flex:1"><label>Warranty (months)</label><input id="months" type="number" min="0" value="12"></div></div>
+<label>Notes / serial number</label><textarea id="notes" rows="2" placeholder="Order number, serial, where the paper receipt is…"></textarea>
+<button style="width:100%;margin-top:16px">Save to vault</button></form>
+<div class="row" style="margin-top:12px"><button class="ghost small" id="exportBtn">Export JSON</button>
+<label class="ghost" style="margin:0"><button class="ghost small" type="button" onclick="document.getElementById('file').click()">Import</button></label>
+<input id="file" type="file" accept=".json" hidden></div>
+<p class="meta">Everything is stored only in this browser.</p></section>
+
+<section class="card"><div class="toolbar">
+<input id="q" placeholder="Search items, stores, notes…">
+<select id="filter"><option value="all">All warranties</option><option value="active">Still covered</option><option value="soon">Expiring in 60 days</option><option value="expired">Expired</option></select>
+<select id="sort"><option value="expiry">Sort: warranty end</option><option value="new">Sort: newest</option><option value="price">Sort: price</option></select></div>
+<div id="list"></div></section>
+</div></main>
+<footer>Built by Shimran Alam</footer>
+<script>
+const KEY='receipt-vault-v1';
+let items=JSON.parse(localStorage.getItem(KEY)||'null');
+if(!items){const d=new Date(),iso=x=>x.toISOString().slice(0,10),ago=m=>{let t=new Date(d);t.setMonth(t.getMonth()-m);return iso(t)};
+items=[{id:1,name:'Wireless headphones',store:'Best Buy',price:129.99,cat:'Electronics',date:ago(4),months:24,notes:'Serial on the case. Paper receipt in desk drawer.'},
+{id:2,name:'Air fryer',store:'Target',price:89.95,cat:'Appliance',date:ago(11),months:12,notes:'Model AF-502'},
+{id:3,name:'Office chair',store:'Staples',price:219,cat:'Furniture',date:ago(30),months:36,notes:'Armrest replaced once under warranty.'}];save();}
+function save(){localStorage.setItem(KEY,JSON.stringify(items))}
+const $=id=>document.getElementById(id), money=n=>'$'+Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function endDate(it){let d=new Date(it.date+'T12:00:00');d.setMonth(d.getMonth()+Number(it.months||0));return d}
+function daysLeft(it){return Math.ceil((endDate(it)-new Date())/864e5)}
+function status(it){let d=daysLeft(it);return d<0?['gone','Expired '+Math.abs(d)+'d ago']:d<=60?['soon',d+' days left']:['ok','Covered · '+d+' days left']}
+$('date').value=new Date().toISOString().slice(0,10);
+function render(){
+ const total=items.reduce((a,i)=>a+ +i.price,0), active=items.filter(i=>daysLeft(i)>=0).length, soon=items.filter(i=>daysLeft(i)>=0&&daysLeft(i)<=60).length;
+ $('stats').innerHTML=[[items.length,'purchases tracked'],[money(total),'total value'],[active,'still under warranty'],[soon,'expiring within 60 days']]
+  .map(x=>`<div class="stat"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ let q=$('q').value.toLowerCase(), f=$('filter').value;
+ let rows=items.filter(i=>(i.name+' '+i.store+' '+i.notes+' '+i.cat).toLowerCase().includes(q))
+  .filter(i=>f=='all'||(f=='active'&&daysLeft(i)>=0)||(f=='soon'&&daysLeft(i)>=0&&daysLeft(i)<=60)||(f=='expired'&&daysLeft(i)<0));
+ rows.sort((a,b)=>$('sort').value=='price'?b.price-a.price:$('sort').value=='new'?b.date.localeCompare(a.date):endDate(a)-endDate(b));
+ $('list').innerHTML=rows.length?rows.map(i=>{let s=status(i);return `<div class="item"><div>
+  <h3>${esc(i.name)} <span class="badge ${s[0]}">${s[1]}</span></h3>
+  <div class="meta">${esc(i.cat)}${i.store?' · '+esc(i.store):''}<br>Bought ${i.date} · Warranty ends ${endDate(i).toISOString().slice(0,10)} (${i.months} mo)${i.notes?'<br>'+esc(i.notes):''}</div></div>
+  <div><div class="price">${money(i.price)}</div><button class="danger small" onclick="del(${i.id})" style="margin-top:8px">Delete</button></div></div>`}).join('')
+  :'<div class="empty">Nothing matches. Add a purchase on the left, or clear the search.</div>';
+}
+window.del=id=>{if(confirm('Remove this purchase?')){items=items.filter(i=>i.id!==id);save();render()}};
+$('form').onsubmit=e=>{e.preventDefault();items.unshift({id:Date.now(),name:$('name').value.trim(),store:$('store').value.trim(),price:+$('price').value||0,cat:$('cat').value,date:$('date').value,months:+$('months').value||0,notes:$('notes').value.trim()});save();e.target.reset();$('date').value=new Date().toISOString().slice(0,10);$('months').value=12;render()};
+['q','filter','sort'].forEach(id=>$(id).oninput=render);
+$('exportBtn').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items,null,2)],{type:'application/json'}));a.download='receipt-vault.json';a.click()};
+$('file').onchange=e=>{let f=e.target.files[0];if(!f)return;f.text().then(t=>{let d=JSON.parse(t);if(Array.isArray(d)){items=d;save();render()}else alert('That file does not look like a vault export.')}).catch(()=>alert('Could not read that file.'))};
+render();
+</script></body></html>
