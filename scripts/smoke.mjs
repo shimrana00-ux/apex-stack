@@ -158,10 +158,10 @@ for (const slug of pages) {
 }
 
 // Responsive overflow audit on each standalone page.
-for (const slug of pages.filter(x => !x.includes("/"))) {
+for (const slug of pages) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
-    await page.goto(`http://127.0.0.1:4173/portfolio/apps/${encodeURIComponent(slug)}/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`http://127.0.0.1:4173/portfolio/apps/${slug.split("/").map(encodeURIComponent).join("/")}/`, { waitUntil: "domcontentloaded" });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (overflow > 24) fail(`${slug} mobile layout`, `horizontal overflow is ${overflow}px`);
   } catch (e) { fail(`${slug} mobile layout`, e); }
