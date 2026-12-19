@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regex Tester — live matches, groups, cheat sheet</title>
+<style>
+:root{--bg:#101418;--panel:#181f27;--line:#2b3644;--txt:#e8eef4;--mut:#93a3b3;--acc:#4cc2ff;--hit:#ffe08a;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 22px 40px}
+h1{margin:0;font-size:27px;letter-spacing:-.5px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);margin:4px 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);display:block;margin-bottom:6px}
+.pattern{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:17px}
+.pattern .slash{color:var(--mut)}
+input[type=text],textarea{width:100%;background:#0c1015;border:1px solid var(--line);border-radius:8px;color:var(--txt);font-family:var(--mono);font-size:15px;padding:11px 12px;outline:0}
+input:focus,textarea:focus{border-color:var(--acc)}
+textarea{min-height:150px;resize:vertical;line-height:1.6}
+.flags{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}
+.flags label{display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-size:14px;color:var(--txt);cursor:pointer;margin:0}
+.flags code{color:var(--acc)}
+#err{display:none;background:#3a1a18;border:1px solid #6e2b26;color:#ffb4ac;border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:13.5px;margin-top:12px}
+#summary{font-family:var(--mono);font-size:13.5px;color:var(--mut);margin-bottom:10px}
+#highlight{white-space:pre-wrap;word-break:break-word;font-family:var(--mono);font-size:15px;line-height:1.7;background:#0c1015;border:1px solid var(--line);border-radius:8px;padding:14px;min-height:80px}
+mark{background:var(--hit);color:#231a00;border-radius:3px;padding:0 1px}
+mark.alt{background:#a8e6cf}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+button{background:#0c1015;color:var(--txt);border:1px solid var(--line);border-radius:20px;padding:6px 14px;cursor:pointer;font-size:13.5px}
+button:hover{border-color:var(--acc);color:var(--acc)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.cheat{font-family:var(--mono);font-size:13.5px}.cheat div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line)}
+.cheat code{color:var(--acc)}.cheat span{color:var(--mut);font-family:inherit}
+#replaceOut{font-family:var(--mono);white-space:pre-wrap;background:#0c1015;border:1px solid var(--line);border-radius:8px;padding:12px;min-height:48px;margin-top:8px}
+</style></head><body><div class="wrap">
+<h1>Regex <span>Tester</span></h1>
+<p class="sub">Type a pattern, watch it match live. Capture groups, named groups, and a replace preview included.</p>
+
+<div class="card">
+<label for="pat">Pattern</label>
+<div class="pattern"><span class="slash">/</span><input type="text" id="pat" spellcheck="false" value="(\w+)@([\w.]+)"><span class="slash">/</span><span id="flagEcho" style="color:var(--acc)">g</span></div>
+<div class="flags">
+<label><input type="checkbox" data-flag="g" checked> <code>g</code> global</label>
+<label><input type="checkbox" data-flag="i"> <code>i</code> ignore case</label>
+<label><input type="checkbox" data-flag="m"> <code>m</code> multiline ^ $</label>
+<label><input type="checkbox" data-flag="s"> <code>s</code> dot matches newline</label>
+<label><input type="checkbox" data-flag="u"> <code>u</code> unicode</label>
+<label><input type="checkbox" data-flag="y"> <code>y</code> sticky</label>
+</div>
+<div id="err"></div>
+<div style="margin-top:16px"><label>Try a preset</label><div class="presets" id="presets"></div></div>
+</div>
+
+<div class="card">
+<label for="text">Test text</label>
+<textarea id="text" spellcheck="false">Reach me at shimran@example.com or support@hudson-hardware.co
+Backup inbox: HELLO@Example.ORG — replies within 2 business days.</textarea>
+<div id="summary" style="margin-top:14px"></div>
+<div id="highlight"></div>
+</div>
+
+<div class="card"><label>Matches &amp; capture groups</label><div id="groups"><p style="color:var(--mut);margin:0">No matches yet.</p></div></div>
+
+<div class="cols">
+<div class="card"><label for="repl">Replace preview — use $1, $2, $&amp;</label>
+<input type="text" id="repl" value="[$1 at $2]" spellcheck="false"><div id="replaceOut"></div></div>
+<div class="card"><label>Cheat sheet</label><div class="cheat">
+<div><code>\d \w \s</code><span>digit · word char · whitespace</span></div>
+<div><code>\D \W \S</code><span>negations of the above</span></div>
+<div><code>. ^ $</code><span>any char · line start · line end</span></div>
+<div><code>* + ? {n,m}</code><span>0+ · 1+ · optional · between n and m</span></div>
+<div><code>[abc] [^abc]</code><span>character class · negated class</span></div>
+<div><code>(...) (?:...)</code><span>capture group · non-capturing</span></div>
+<div><code>(?&lt;name&gt;...)</code><span>named capture group</span></div>
+<div><code>a|b</code><span>alternation (a or b)</span></div>
+<div><code>\b \B</code><span>word boundary · not a boundary</span></div>
+<div><code>(?=...) (?!...)</code><span>lookahead · negative lookahead</span></div>
+<div><code>*? +?</code><span>lazy (shortest) match</span></div>
+</div></div>
+</div>
+<p style="color:var(--mut);font-size:13px">JavaScript-flavor regular expressions, evaluated locally in your browser. Pattern and text are saved to local storage.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const PRESETS=[
+ ['Email','([\\w.+-]+)@([\\w-]+\\.[\\w.]+)','g'],
+ ['Phone (US)','\\(?\\d{3}\\)?[ .-]\\d{3}[ .-]\\d{4}','g'],
+ ['Date YYYY-MM-DD','(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})','g'],
+ ['Money','$\\d{1,3}(?:,\\d{3})*(?:\\.\\d{2})?','g'],
+ ['URL','https?://[^\\s/$.?#].[^\\s]*','gi'],
+ ['Hex color','#[0-9a-fA-F]{3,8}\\b','g'],
+ ['Repeated word','\\b(\\w+)\\s+\\1\\b','gi'],
+ ['Hashtag','#\\w+','g']
+];
+PRESETS.forEach(([name,pat,flags])=>{
+  const b=document.createElement('button'); b.textContent=name;
+  b.onclick=()=>{ $('pat').value=pat;
+    document.querySelectorAll('[data-flag]').forEach(c=>c.checked=flags.includes(c.dataset.flag));
+    run(); };
+  $('presets').appendChild(b);
+});
+function flagString(){ return [...document.querySelectorAll('[data-flag]')].filter(c=>c.checked).map(c=>c.dataset.flag).join(''); }
+function run(){
+  const pat=$('pat').value, text=$('text').value, flags=flagString();
+  $('flagEcho').textContent=flags;
+  localStorage.setItem('regex-tester',JSON.stringify({pat,text,flags,repl:$('repl').value}));
+  $('err').style.display='none';
+  if(!pat){ $('summary').textContent='Enter a pattern above.'; $('highlight').textContent=text;
+    $('groups').innerHTML='<p style="color:var(--mut);margin:0">No matches yet.</p>'; $('replaceOut').textContent=text; return; }
+  let re;
+  try{ re=new RegExp(pat,flags); }
+  catch(e){ $('err').style.display='block'; $('err').textContent='Invalid pattern: '+e.message;
+    $('summary').textContent=''; $('highlight').textContent=text; return; }
+  const matches=[];
+  if(flags.includes('g')||flags.includes('y')){
+    let m,guard=0;
+    while((m=re.exec(text))!==null&&guard++<5000){ matches.push(m); if(m[0]==='')re.lastIndex++; }
+  }else{ const m=re.exec(text); if(m)matches.push(m); }
+  $('summary').textContent=matches.length?matches.length+' match'+(matches.length>1?'es':'')+' found':'No matches';
+  let html='',last=0;
+  matches.forEach((m,i)=>{ html+=esc(text.slice(last,m.index))+'<mark'+(i%2?' class="alt"':'')+' title="Match '+(i+1)+' at index '+m.index+'">'+esc(m[0]||'∅')+'</mark>'; last=m.index+m[0].length; });
+  html+=esc(text.slice(last));
+  $('highlight').innerHTML=html||'<span style="color:var(--mut)">(empty text)</span>';
+  if(matches.length){
+    const maxG=Math.max(...matches.map(m=>m.length-1));
+    let t='<table><tr><th>#</th><th>Match</th><th>Index</th>';
+    for(let g=1;g<=maxG;g++)t+='<th>$'+g+'</th>';
+    t+='<th>Named</th></tr>';
+    matches.slice(0,100).forEach((m,i)=>{ t+='<tr><td>'+(i+1)+'</td><td>'+esc(m[0])+'</td><td>'+m.index+'</td>';
+      for(let g=1;g<=maxG;g++)t+='<td>'+(m[g]===undefined?'<span style="color:var(--mut)">—</span>':esc(m[g]))+'</td>';
+      t+='<td>'+(m.groups?esc(Object.entries(m.groups).map(([k,v])=>k+'='+v).join(', ')):'')+'</td></tr>'; });
+    t+='</table>'+(matches.length>100?'<p style="color:var(--mut)">Showing first 100 of '+matches.length+'.</p>':'');
+    $('groups').innerHTML=t;
+  }else $('groups').innerHTML='<p style="color:var(--mut);margin:0">No matches yet.</p>';
+  try{ $('replaceOut').textContent=text.replace(new RegExp(pat,flags),$('repl').value); }
+  catch(e){ $('replaceOut').textContent='(replace unavailable)'; }
+}
+['pat','text','repl'].forEach(id=>$(id).addEventListener('input',run));
+document.querySelectorAll('[data-flag]').forEach(c=>c.addEventListener('change',run));
+try{ const s=JSON.parse(localStorage.getItem('regex-tester')||'null');
+  if(s){ $('pat').value=s.pat; $('text').value=s.text; $('repl').value=s.repl??$('repl').value;
+    document.querySelectorAll('[data-flag]').forEach(c=>c.checked=(s.flags||'g').includes(c.dataset.flag)); }
+}catch(e){}
+run();
+</script></body></html>
