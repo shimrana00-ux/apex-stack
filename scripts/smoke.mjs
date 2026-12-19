@@ -3,26 +3,34 @@ import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 const root = "portfolio/apps";
-const folders = [];
-for (const name of await readdir(root)) {
-  try { if ((await stat(join(root, name, "index.html"))).isFile()) folders.push(name); } catch {}
+async function collect(dir, prefix = "") {
+  const found = [];
+  for (const name of await readdir(dir)) {
+    const full = join(dir, name);
+    const rel = prefix ? prefix + "/" + name : name;
+    const info = await stat(full);
+    if (info.isDirectory()) found.push(...await collect(full, rel));
+    else if (name === "index.html") found.push(prefix);
+  }
+  return found;
 }
-if (folders.length !== 42) throw new Error(`Expected 42 app folders, found ${folders.length}`);
+const pages = await collect(root);
+if (pages.length !== 45) throw new Error(`Expected 45 browser pages (42 apps + 3 sub-apps), found ${pages.length}`);
 
 const browser = await chromium.launch({ headless: true });
 const failures = [];
-for (const slug of folders) {
+for (const slug of pages) {
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   try {
-    const response = await page.goto(`http://127.0.0.1:4173/portfolio/apps/${encodeURIComponent(slug)}/`, { waitUntil: "domcontentloaded" });
+    const response = await page.goto(`http://127.0.0.1:4173/portfolio/apps/${slug.split("/").map(encodeURIComponent).join("/")}/`, { waitUntil: "domcontentloaded" });
     if (!response || response.status() !== 200) throw new Error(`HTTP ${response?.status() ?? "no response"}`);
     const title = await page.title();
     if (!title.trim()) throw new Error("Missing document title");
     const bodyText = await page.locator("body").innerText();
     if (bodyText.trim().length < 10) throw new Error("Page body is empty");
-    if (slug.startsWith("2048-") || slug === "fibonacci-2584" || slug === "gravity-2048" || slug === "zen-256" || slug === "blitz-2048" || slug === "alchemy-2048" || slug === "antimatter-2048" || slug === "power-up-2048" || slug === "grandmaster-2048") {
+    if (slug.split("/").length === 1 && (slug.startsWith("2048-") || slug === "fibonacci-2584" || slug === "gravity-2048" || slug === "zen-256" || slug === "blitz-2048" || slug === "alchemy-2048" || slug === "antimatter-2048" || slug === "power-up-2048" || slug === "grandmaster-2048")) {
       const cells = await page.locator(".board .cell").count();
       if (!cells) throw new Error("Game board did not render");
       await page.keyboard.press("ArrowLeft");
@@ -37,5 +45,5 @@ for (const slug of folders) {
   }
 }
 await browser.close();
-console.log(`Browser smoke test: ${folders.length - failures.length}/${folders.length} apps passed`);
+console.log(`Browser smoke test: ${pages.length - failures.length}/${pages.length} pages passed`);
 if (failures.length) process.exit(1);
