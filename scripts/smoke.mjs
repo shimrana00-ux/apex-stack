@@ -124,7 +124,7 @@ for (const slug of pages) {
       assert.match(download.suggestedFilename(), /margin-analysis\.csv/);
     } else {
       // General interaction probe: exercise one safe visible control and one editable field where present.
-      const editable = page.locator('input[type="text"], input[type="search"], input[type="number"], textarea').first();
+      const editable = page.locator('input[type="text"]:not([readonly]):not([disabled]), input[type="search"]:not([readonly]):not([disabled]), input[type="number"]:not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled])').first();
       if (await editable.count()) {
         const type = await editable.getAttribute("type");
         await editable.fill(type === "number" ? "2" : "QA interaction");
