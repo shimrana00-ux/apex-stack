@@ -51,15 +51,15 @@ jobs:
           assert page.is_file(), 'Missing umbrella directory'
           html=page.read_text(encoding='utf-8')
           records=re.findall(r'^\["([^"]+)","([^"]+)","([^"]+)"',html,re.M)
-          assert len(records)==42 and len({r[0] for r in records})==42, 'Directory must list 42 unique apps'
+          assert len(records)==49 and len({r[0] for r in records})==42, 'Directory must list 49 unique apps'
           apps=list((root/'apps').glob('*/index.html'))
           all_pages=list((root/'apps').rglob('index.html'))
-          assert len(apps)==42, f'Expected 42 independent app previews, found {len(apps)}'
-          assert len(all_pages)==45, f'Expected 45 total pages including 3 productivity sub-apps, found {len(all_pages)}'
+          assert len(apps)==49, f'Expected 49 independent app previews, found {len(apps)}'
+          assert len(all_pages)==52, f'Expected 52 total pages including 3 productivity sub-apps, found {len(all_pages)}'
           for app in all_pages:
               scripts=re.findall(r'<script[^>]*>(.*?)</script>',app.read_text(encoding='utf-8'),re.S|re.I)
               Path('/tmp/'+app.parent.name+'.js').write_text('\n'.join(scripts))
-          print(f'Validated 42 directory records, {len(apps)} independent apps and {len(all_pages)} total pages')
+          print(f'Validated 49 directory records, {len(apps)} independent apps and {len(all_pages)} total pages')
           PY
           for file in /tmp/*.js; do node --check "$file"; done
       - name: Install Playwright browser tests
@@ -68,7 +68,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Start static preview server
         run: python3 -m http.server 4173 --directory . > /tmp/preview-server.log 2>&1 &
-      - name: Browser smoke test all 42 apps
+      - name: Browser smoke test all 49 apps
         run: node scripts/smoke.mjs
       - uses: actions/configure-pages@v5
         with:
