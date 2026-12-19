@@ -133,6 +133,16 @@ for (const slug of pages) {
       assert.match(await page.locator("#totalProfit").innerText(), /180/);
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       assert.match(download.suggestedFilename(), /margin-analysis\.csv/);
+    } else if (slug === "productivity-apps/applytrack") {
+      await page.locator("#company").fill("QA Company");
+      await page.locator("#role").fill("QA Role");
+      await page.locator("#status").selectOption("Interview");
+      await page.locator("#save").click();
+      assert.match(await page.locator("#rows").innerText(), /QA Company/);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      assert.match(await page.locator("#rows").innerText(), /QA Company/, "application should persist after reload");
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
+      assert.match(download.suggestedFilename(), /applytrack-applications\\.csv/);
     } else {
       // General interaction probe: exercise one safe visible control and one editable field where present.
       const editable = page.locator('input[type="text"]:not([readonly]):not([disabled]), input[type="search"]:not([readonly]):not([disabled]), input[type="number"]:not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled])').first();
