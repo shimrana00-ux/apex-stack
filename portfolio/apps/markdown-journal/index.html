@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Markdown Journal</title>
+<style>
+  :root{
+    --bg:#f4f1ea; --panel:#fffdf8; --ink:#2b2721; --muted:#8a8172; --line:#e0d9ca;
+    --accent:#6d4c9f; --accent-soft:#ece4f6;
+    --mono:ui-monospace,"SF Mono",Consolas,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif;height:100vh;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line);
+    background:var(--panel);flex-wrap:wrap}
+  header h1{margin:0;font-size:21px;font-family:Georgia,serif}
+  header h1 span{color:var(--accent)}
+  header .spacer{flex:1}
+  button{font-family:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);
+    color:var(--ink);border-radius:8px;padding:7px 13px;font-size:14px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.primary:hover{background:#5c3f88;color:#fff}
+  main{flex:1;display:grid;grid-template-columns:270px 1fr 1fr;min-height:0}
+  @media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:auto 1fr 1fr}
+    #sidebar{max-height:190px;border-right:none;border-bottom:1px solid var(--line)}}
+  #sidebar{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+  #search{margin:12px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;
+    background:var(--bg);font-size:14px;font-family:inherit}
+  #search:focus{outline:2px solid var(--accent);border-color:transparent}
+  #entryList{overflow-y:auto;padding:0 8px 12px}
+  .entry{padding:10px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+  .entry:hover{background:var(--bg)}
+  .entry.active{background:var(--accent-soft);border-color:var(--accent)}
+  .entry b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .entry small{color:var(--muted);font-size:12px}
+  .entry p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.4;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .none{color:var(--muted);font-size:14px;text-align:center;padding:24px 14px;line-height:1.6}
+  .pane{display:flex;flex-direction:column;min-height:0;min-width:0}
+  .pane + .pane{border-left:1px solid var(--line)}
+  @media(max-width:900px){.pane + .pane{border-left:none;border-top:1px solid var(--line)}}
+  .panehead{display:flex;align-items:center;gap:8px;padding:9px 16px;border-bottom:1px solid var(--line);
+    font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:var(--panel)}
+  .panehead .spacer{flex:1}
+  .tool{padding:3px 9px;font-size:13px;text-transform:none;letter-spacing:0;font-family:var(--mono)}
+  #titleInput{border:none;background:transparent;font-family:Georgia,serif;font-size:24px;
+    font-weight:bold;color:var(--ink);padding:16px 20px 4px;width:100%}
+  #titleInput:focus{outline:none}
+  #editor{flex:1;border:none;resize:none;background:transparent;padding:10px 20px 20px;
+    font-family:var(--mono);font-size:15px;line-height:1.65;color:var(--ink);min-height:120px}
+  #editor:focus{outline:none}
+  #preview{flex:1;overflow-y:auto;padding:14px 24px 28px;font-family:Georgia,serif;
+    font-size:17px;line-height:1.65;word-wrap:break-word}
+  #preview h1{font-size:28px;margin:.4em 0}
+  #preview h2{font-size:23px;margin:.8em 0 .3em}
+  #preview h3{font-size:19px;margin:.8em 0 .3em}
+  #preview code{font-family:var(--mono);font-size:.88em;background:#efe9db;padding:1px 5px;border-radius:4px}
+  #preview pre{background:#2b2721;color:#f2ecdf;padding:14px 16px;border-radius:10px;overflow-x:auto}
+  #preview pre code{background:none;color:inherit;padding:0}
+  #preview blockquote{border-left:3px solid var(--accent);margin:1em 0;padding:2px 16px;color:#5c5546;font-style:italic}
+  #preview a{color:var(--accent)}
+  #preview hr{border:none;border-top:1px solid var(--line);margin:1.4em 0}
+  #preview li{margin:.25em 0}
+  #preview .task{list-style:none;margin-left:-22px}
+  #preview input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;vertical-align:-2px}
+  footer{padding:9px 20px;border-top:1px solid var(--line);background:var(--panel);
+    color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+  footer .spacer{flex:1}
+  #savedDot{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Markdown <span>Journal</span></h1>
+  <span style="color:var(--muted);font-size:14px">Write on the left, read it back on the right.</span>
+  <div class="spacer"></div>
+  <button id="exportBtn">Export .md</button>
+  <button id="deleteBtn">Delete entry</button>
+  <button class="primary" id="newBtn">+ New entry</button>
+</header>
+
+<main>
+  <aside id="sidebar">
+    <input id="search" type="search" placeholder="Search entries...">
+    <div id="entryList"></div>
+  </aside>
+
+  <section class="pane">
+    <div class="panehead">Write
+      <div class="spacer"></div>
+      <button class="tool" data-wrap="**" title="Bold">B</button>
+      <button class="tool" data-wrap="*" title="Italic">i</button>
+      <button class="tool" data-prefix="## " title="Heading">H2</button>
+      <button class="tool" data-prefix="- " title="List item">- list</button>
+      <button class="tool" data-prefix="- [ ] " title="Checkbox">- [ ]</button>
+      <button class="tool" data-wrap="`" title="Inline code">`code`</button>
+    </div>
+    <input id="titleInput" placeholder="Entry title">
+    <textarea id="editor" placeholder="Start writing. Markdown works here: # headings, **bold**, - lists, > quotes..."></textarea>
+  </section>
+
+  <section class="pane">
+    <div class="panehead">Preview <div class="spacer"></div><span id="wordCount"></span></div>
+    <article id="preview"></article>
+  </section>
+</main>
+
+<footer>
+  <span id="savedDot"></span>
+  <span>Entries live in your browser on this device. Export anything you want to keep forever.</span>
+  <div class="spacer"></div>
+  <span>Built by Shimran Alam</span>
+</footer>
+
+<script>
+"use strict";
+
+var KEY = "markdown-journal-v1";
+var entries = load();
+var activeId = entries.length ? entries[0].id : null;
+
+function load(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if(raw){
+      var list = JSON.parse(raw);
+      if(Array.isArray(list) && list.length) return list;
+    }
+  }catch(e){}
+  var now = Date.now();
+  return [{
+    id:"welcome", title:"Welcome to your journal", created:now, updated:now,
+    body:[
+      "This is a plain, private place to write. Everything is saved in your",
+      "browser as you type, so you can close the tab and pick up right here.",
+      "",
+      "## Things Markdown can do",
+      "",
+      "- **Bold** and *italic* text",
+      "- Headings, lists, and [links](https://example.com)",
+      "- `inline code` for the nerdy bits",
+      "",
+      "- [x] Write a first entry",
+      "- [ ] Come back tomorrow and write another",
+      "",
+      "> A journal is a letter you write to your future self.",
+      "",
+      "Hit **+ New entry** up top whenever you are ready."
+    ].join("\n")
+  }];
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(entries)); }catch(e){}
+  var dot = document.getElementById("savedDot");
+  dot.textContent = "Saved " + new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+}
+function active(){ return entries.find(function(e){ return e.id === activeId; }); }
+
+// ---- a small Markdown renderer (headings, lists, quotes, code, links) -----
+function esc(s){
+  return s.replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function inline(s){
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  s = s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  return s;
+}
+function renderMarkdown(src){
+  var lines = src.split("\n"), html = [], i = 0;
+  while(i < lines.length){
+    var line = lines[i];
+    if(/^```/.test(line)){                       // fenced code block
+      var buf = []; i++;
+      while(i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
+      i++;
+      html.push("<pre><code>" + esc(buf.join("\n")) + "</code></pre>");
+    }else if(/^#{1,3}\s/.test(line)){
+      var level = line.match(/^#+/)[0].length;
+      html.push("<h" + level + ">" + inline(line.slice(level+1)) + "</h" + level + ">");
+      i++;
+    }else if(/^\s*(-{3,}|\*{3,})\s*$/.test(line)){
+      html.push("<hr>"); i++;
+    }else if(/^>\s?/.test(line)){
+      var quote = [];
+      while(i < lines.length && /^>\s?/.test(lines[i])) quote.push(lines[i++].replace(/^>\s?/, ""));
+      html.push("<blockquote>" + inline(quote.join(" ")) + "</blockquote>");
+    }else if(/^\s*[-*]\s/.test(line)){
+      var items = [];
+      while(i < lines.length && /^\s*[-*]\s/.test(lines[i])){
+        var item = lines[i++].replace(/^\s*[-*]\s/, "");
+        var task = item.match(/^\[( |x|X)\]\s+(.*)$/);
+        if(task) items.push('<li class="task"><input type="checkbox" disabled' +
+          (task[1].toLowerCase() === "x" ? " checked" : "") + "> " + inline(task[2]) + "</li>");
+        else items.push("<li>" + inline(item) + "</li>");
+      }
+      html.push("<ul>" + items.join("") + "</ul>");
+    }else if(/^\s*\d+[.)]\s/.test(line)){
+      var numbered = [];
+      while(i < lines.length && /^\s*\d+[.)]\s/.test(lines[i]))
+        numbered.push("<li>" + inline(lines[i++].replace(/^\s*\d+[.)]\s/, "")) + "</li>");
+      html.push("<ol>" + numbered.join("") + "</ol>");
+    }else if(line.trim() === ""){
+      i++;
+    }else{
+      var para = [line]; i++;
+      while(i < lines.length && lines[i].trim() !== "" &&
+            !/^(#{1,3}\s|>\s?|\s*[-*]\s|\s*\d+[.)]\s|```)/.test(lines[i]))
+        para.push(lines[i++]);
+      html.push("<p>" + inline(para.join(" ")) + "</p>");
+    }
+  }
+  return html.join("\n") || '<p style="color:var(--muted);font-style:italic">Nothing here yet.</p>';
+}
+
+// ---- UI ---------------------------------------------------------------------
+var titleInput = document.getElementById("titleInput");
+var editor = document.getElementById("editor");
+var preview = document.getElementById("preview");
+
+function renderList(){
+  var q = document.getElementById("search").value.trim().toLowerCase();
+  var sorted = entries.slice().sort(function(a,b){ return b.updated - a.updated; });
+  var shown = sorted.filter(function(e){
+    return !q || (e.title + " " + e.body).toLowerCase().indexOf(q) !== -1;
+  });
+  var list = document.getElementById("entryList");
+  if(!shown.length){
+    list.innerHTML = '<div class="none">' +
+      (q ? "No entries match that search." : "No entries yet.") + "</div>";
+    return;
+  }
+  list.innerHTML = shown.map(function(e){
+    var when = new Date(e.updated).toLocaleDateString(undefined,
+      {month:"short", day:"numeric", year:"numeric"});
+    var snippet = e.body.replace(/[#>*`\[\]-]/g, " ").replace(/\s+/g, " ").trim();
+    return '<div class="entry' + (e.id === activeId ? " active" : "") +
+      '" data-id="' + e.id + '"><b>' + esc(e.title || "Untitled") + "</b>" +
+      "<small>" + when + "</small><p>" + esc(snippet) + "</p></div>";
+  }).join("");
+}
+
+function renderEditor(){
+  var e = active();
+  titleInput.value = e ? e.title : "";
+  editor.value = e ? e.body : "";
+  titleInput.disabled = editor.disabled = !e;
+  renderPreview();
+}
+function renderPreview(){
+  var e = active();
+  preview.innerHTML = e ? renderMarkdown(e.body) : "";
+  var words = e && e.body.trim() ? e.body.trim().split(/\s+/).length : 0;
+  document.getElementById("wordCount").textContent =
+    words + (words === 1 ? " word" : " words");
+}
+
+var saveTimer = null;
+function queueSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function(){ save(); renderList(); }, 350);
+}
+titleInput.addEventListener("input", function(){
+  var e = active(); if(!e) return;
+  e.title = titleInput.value; e.updated = Date.now(); queueSave();
+});
+editor.addEventListener("input", function(){
+  var e = active(); if(!e) return;
+  e.body = editor.value; e.updated = Date.now();
+  renderPreview(); queueSave();
+});
+document.getElementById("search").addEventListener("input", renderList);
+document.getElementById("entryList").addEventListener("click", function(ev){
+  var el = ev.target.closest(".entry");
+  if(el){ activeId = el.dataset.id; renderList(); renderEditor(); }
+});
+
+document.getElementById("newBtn").onclick = function(){
+  var today = new Date().toLocaleDateString(undefined,
+    {weekday:"long", month:"long", day:"numeric"});
+  var e = {id:"e" + Date.now().toString(36), title:today, body:"", created:Date.now(), updated:Date.now()};
+  entries.unshift(e); activeId = e.id;
+  save(); renderList(); renderEditor(); editor.focus();
+};
+document.getElementById("deleteBtn").onclick = function(){
+  var e = active(); if(!e) return;
+  if(!confirm('Delete "' + (e.title || "Untitled") + '"? This cannot be undone.')) return;
+  entries = entries.filter(function(x){ return x.id !== e.id; });
+  activeId = entries.length ? entries[0].id : null;
+  save(); renderList(); renderEditor();
+};
+document.getElementById("exportBtn").onclick = function(){
+  var e = active(); if(!e) return;
+  var text = "# " + (e.title || "Untitled") + "\n\n" + e.body + "\n";
+  var name = (e.title || "journal-entry").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "journal-entry";
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type:"text/markdown"}));
+  a.download = name + ".md";
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 500);
+};
+
+// toolbar buttons wrap or prefix the current selection
+document.querySelectorAll(".tool").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    var start = editor.selectionStart, end = editor.selectionEnd;
+    var selected = editor.value.slice(start, end) || "text";
+    var replacement;
+    if(btn.dataset.wrap) replacement = btn.dataset.wrap + selected + btn.dataset.wrap;
+    else replacement = btn.dataset.prefix + selected;
+    editor.setRangeText(replacement, start, end, "select");
+    editor.dispatchEvent(new Event("input"));
+    editor.focus();
+  });
+});
+// Tab should indent, not leave the editor
+editor.addEventListener("keydown", function(ev){
+  if(ev.key === "Tab"){
+    ev.preventDefault();
+    editor.setRangeText("  ", editor.selectionStart, editor.selectionEnd, "end");
+    editor.dispatchEvent(new Event("input"));
+  }
+});
+
+renderList();
+renderEditor();
+</script>
+</body>
+</html>
