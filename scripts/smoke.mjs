@@ -104,6 +104,13 @@ for (const slug of pages) {
       assert.doesNotMatch(await page.locator("#board").innerText(), /Alvarez residence/);
       await page.locator("#search").fill("");
       assert.ok((await page.locator("#stats").innerText()).length > 0, "pipeline metrics should render");
+    } else if (topSlug === "timestamp-notes") {
+      await page.locator("#manualTime").fill("12:34");
+      await page.locator("#manualBtn").click();
+      await page.locator("#noteText").fill("QA timestamp note");
+      await page.locator("#addBtn").click();
+      assert.match(await page.locator("#noteList").innerText(), /QA timestamp note/);
+      assert.match(await page.locator("#noteList").innerText(), /12:34/);
     } else if (topSlug === "margin-calculator") {
       await page.locator("#cost").fill("100");
       await page.locator("#price").fill("200");
@@ -117,13 +124,15 @@ for (const slug of pages) {
       assert.match(download.suggestedFilename(), /margin-analysis\.csv/);
     } else {
       // General interaction probe: exercise one safe visible control and one editable field where present.
-      const editable = page.locator('input:not([type="file"]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea').filter({ visible: true }).first();
+      const editable = page.locator('input[type="text"], input[type="search"], input[type="number"], textarea').first();
       if (await editable.count()) {
         const type = await editable.getAttribute("type");
         await editable.fill(type === "number" ? "2" : "QA interaction");
       }
-      const safeButton = page.locator("button:visible").filter({ hasText: /^(run|start|play|load sample|load demo|format|validate|preview|generate|randomize|surprise me)$/i }).first();
+      const safeButton = page.locator("button:visible:enabled").filter({ hasText: /run|start|play|load sample|load demo|format|validate|preview|generate|randomize|surprise me/i }).first();
       if (await safeButton.count()) await safeButton.click();
+      const range = page.locator('input[type="range"]:visible').first();
+      if (await range.count()) await range.evaluate(el => { const min=Number(el.min||0), max=Number(el.max||100); el.value=String(min+(max-min)/2); el.dispatchEvent(new Event("input",{bubbles:true})); el.dispatchEvent(new Event("change",{bubbles:true})); });
       const canvas = page.locator("canvas:visible").first();
       if (await canvas.count()) {
         const box = await canvas.boundingBox();
