@@ -3,9 +3,6 @@ import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
 const root = "portfolio/apps";
-const slugs = (await readdir(root)).filter(async name => {
-  try { return (await stat(join(root, name, "index.html"))).isFile(); } catch { return false; }
-});
 const folders = [];
 for (const name of await readdir(root)) {
   try { if ((await stat(join(root, name, "index.html"))).isFile()) folders.push(name); } catch {}
