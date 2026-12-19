@@ -11,6 +11,8 @@ h1{margin:0;font-size:27px;letter-spacing:-.5px}h1 span{color:var(--acc)}
 label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);display:block;margin-bottom:6px}
 .pattern{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:17px}
 .pattern .slash{color:var(--mut)}
+.pattern input{flex:1;min-width:0;width:0}
+@media(max-width:560px){.card{min-width:0}.pattern{min-width:0}#highlight,#replaceOut{overflow-wrap:anywhere;word-break:break-word}table{display:block;max-width:100%;overflow-x:auto}}
 input[type=text],textarea{width:100%;background:#0c1015;border:1px solid var(--line);border-radius:8px;color:var(--txt);font-family:var(--mono);font-size:15px;padding:11px 12px;outline:0}
 input:focus,textarea:focus{border-color:var(--acc)}
 textarea{min-height:150px;resize:vertical;line-height:1.6}
