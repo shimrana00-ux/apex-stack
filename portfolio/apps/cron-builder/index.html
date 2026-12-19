@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cron Builder — visual schedule builder with next runs</title>
+<style>
+:root{--bg:#12100e;--panel:#1c1915;--line:#38312a;--txt:#f2ece3;--mut:#a89c8c;--acc:#ff8a3d;--ok:#7bc47f;--bad:#e5736b;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1020px;margin:0 auto;padding:28px 22px 44px}
+h1{margin:0;font-size:27px;letter-spacing:-.5px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);margin:4px 0 22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+#expr{font-family:var(--mono);font-size:30px;text-align:center;letter-spacing:.06em;padding:8px 0 2px}
+#english{text-align:center;color:var(--acc);font-size:17px;margin:4px 0 10px}
+.fields{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media(max-width:760px){.fields{grid-template-columns:repeat(2,1fr)}#expr{font-size:22px}}
+.field label{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);display:block;margin-bottom:6px;text-align:center}
+.field input,.field select{width:100%;background:#14110e;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:9px;font-family:var(--mono);font-size:15px;text-align:center;outline:0}
+.field select{font-family:inherit;font-size:13.5px;margin-top:6px}
+.field input:focus{border-color:var(--acc)}
+.field .hint{font-size:11.5px;color:var(--mut);text-align:center;margin-top:5px}
+#err{display:none;background:#3a1d1a;border:1px solid #6e352e;color:#ffb4ac;border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:13.5px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{background:#14110e;color:var(--txt);border:1px solid var(--line);border-radius:20px;padding:7px 15px;cursor:pointer;font-size:13.5px}
+button:hover{border-color:var(--acc);color:var(--acc)}
+button.primary{background:var(--acc);color:#221203;border-color:var(--acc);font-weight:600}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 12px}
+#runs{list-style:none;margin:0;padding:0;font-family:var(--mono);font-size:14.5px}
+#runs li{display:flex;justify-content:space-between;gap:14px;padding:9px 4px;border-bottom:1px dashed var(--line)}
+#runs .rel{color:var(--mut)}
+code{font-family:var(--mono);color:var(--acc)}
+.syntax{font-family:var(--mono);font-size:13.5px;color:var(--mut);line-height:1.9}
+</style></head><body><div class="wrap">
+<h1>Cron <span>Builder</span></h1>
+<p class="sub">Build a schedule visually, read it back in plain English, and see the next five times it fires — in your local timezone.</p>
+
+<div class="card">
+<div id="expr">0 9 * * 1-5</div>
+<div id="english"></div>
+<div class="fields" id="fields"></div>
+<div id="err" style="margin-top:14px"></div>
+<div class="row" style="margin-top:16px;justify-content:center">
+<button class="primary" id="copy">Copy expression</button>
+<button id="random">Surprise me</button>
+</div>
+</div>
+
+<div class="card"><h2>Common schedules</h2><div class="row" id="presets"></div></div>
+
+<div class="card"><h2>Next 5 runs <span id="tz" style="text-transform:none;letter-spacing:0"></span></h2>
+<ol id="runs"></ol></div>
+
+<div class="card"><h2>Field syntax</h2><div class="syntax">
+<code>*</code> every value &nbsp;·&nbsp; <code>*/15</code> every 15 &nbsp;·&nbsp; <code>1-5</code> range &nbsp;·&nbsp; <code>1,15,30</code> list &nbsp;·&nbsp; <code>2-10/2</code> range with step<br>
+Day of week: 0 or 7 = Sunday, 1 = Monday … 6 = Saturday. When both day-of-month and day-of-week are restricted, cron fires when <em>either</em> matches.
+</div></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const FIELDS=[
+ {key:'minute',label:'Minute',min:0,max:59,hint:'0–59',opts:[['*','Every minute'],['0','At :00'],['*/5','Every 5 min'],['*/15','Every 15 min'],['*/30','Every 30 min']]},
+ {key:'hour',label:'Hour',min:0,max:23,hint:'0–23',opts:[['*','Every hour'],['0','Midnight'],['9','9 AM'],['12','Noon'],['17','5 PM'],['*/6','Every 6 hours'],['9-17','9 AM – 5 PM']]},
+ {key:'dom',label:'Day of month',min:1,max:31,hint:'1–31',opts:[['*','Every day'],['1','1st of month'],['15','15th'],['1,15','1st & 15th']]},
+ {key:'month',label:'Month',min:1,max:12,hint:'1–12',opts:[['*','Every month'],['1','January'],['*/3','Every 3 months'],['1,7','Jan & Jul']]},
+ {key:'dow',label:'Day of week',min:0,max:7,hint:'0–7 (0=Sun)',opts:[['*','Every day'],['1-5','Weekdays'],['0,6','Weekends'],['1','Mondays'],['5','Fridays']]}
+];
+const MONTHS=['','January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+let values=['0','9','*','*','1-5'];
+const fieldsEl=$('fields');
+FIELDS.forEach((f,i)=>{
+  const d=document.createElement('div'); d.className='field';
+  d.innerHTML='<label>'+f.label+'</label><input id="f'+i+'" value="'+values[i]+'" spellcheck="false">'+
+    '<select id="s'+i+'"><option value="">Quick pick…</option>'+f.opts.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select>'+
+    '<div class="hint">'+f.hint+'</div>';
+  fieldsEl.appendChild(d);
+  d.querySelector('input').addEventListener('input',e=>{values[i]=e.target.value.trim()||'*';update();});
+  d.querySelector('select').addEventListener('change',e=>{ if(!e.target.value)return;
+    values[i]=e.target.value; $('f'+i).value=values[i]; e.target.value=''; update(); });
+});
+function parseField(str,f){
+  const out=new Set();
+  for(const part of str.split(',')){
+    const [range,stepStr]=part.split('/');
+    const step=stepStr===undefined?1:+stepStr;
+    if(!Number.isInteger(step)||step<1) throw new Error(f.label+': bad step in "'+part+'"');
+    let lo,hi;
+    if(range==='*'){lo=f.min;hi=f.max;}
+    else if(/^\d+-\d+$/.test(range)){[lo,hi]=range.split('-').map(Number);}
+    else if(/^\d+$/.test(range)){lo=hi=+range; if(stepStr!==undefined)hi=f.max;}
+    else throw new Error(f.label+': cannot parse "'+part+'"');
+    if(lo<f.min||hi>f.max||lo>hi) throw new Error(f.label+': "'+part+'" is outside '+f.min+'–'+f.max);
+    for(let v=lo;v<=hi;v+=step)out.add(f.key==='dow'&&v===7?0:v);
+  }
+  return out;
+}
+function pad(n){return String(n).padStart(2,'0');}
+function describeField(str,f,names){
+  if(str==='*')return null;
+  const name=v=>names?names[v]:v;
+  if(/^\*\/(\d+)$/.test(str))return 'every '+RegExp.$1+' '+f.label.toLowerCase()+'s';
+  return str.split(',').map(p=>{
+    if(/^\d+-\d+$/.test(p)){const[a,b]=p.split('-').map(Number);return name(a)+' through '+name(b);}
+    if(/^\d+$/.test(p))return name(+p);
+    return p;
+  }).join(', ');
+}
+function english(){
+  const [mi,hr,dom,mo,dow]=values;
+  let time;
+  if(mi==='*'&&hr==='*')time='Every minute';
+  else if(/^\*\/\d+$/.test(mi)&&hr==='*')time='Every '+mi.slice(2)+' minutes';
+  else if(/^\d+$/.test(mi)&&/^\d+$/.test(hr)){
+    const h=+hr,ampm=h<12?'AM':'PM',h12=h%12===0?12:h%12;
+    time='At '+h12+':'+pad(+mi)+' '+ampm;
+  }
+  else if(mi==='0'&&hr==='*')time='At the top of every hour';
+  else time='Minute '+mi+', hour '+hr;
+  const parts=[time];
+  const dowD=describeField(dow,FIELDS[4],DAYS), domD=describeField(dom,FIELDS[2],null), moD=describeField(mo,FIELDS[3],MONTHS);
+  if(dow==='1-5')parts.push('Monday through Friday');
+  else if(dowD)parts.push('on '+dowD);
+  if(domD)parts.push('on day '+domD+' of the month');
+  if(moD)parts.push('in '+moD);
+  if(!dowD&&!domD&&!moD&&(mi!=='*'||hr!=='*'))parts.push('every day');
+  return parts.join(', ');
+}
+function nextRuns(sets,count){
+  const runs=[]; const d=new Date(); d.setSeconds(0,0); d.setMinutes(d.getMinutes()+1);
+  const domRestricted=values[2]!=='*', dowRestricted=values[4]!=='*';
+  let guard=0;
+  while(runs.length<count&&guard++<60*24*366*5){
+    const domOk=sets[2].has(d.getDate()), dowOk=sets[4].has(d.getDay());
+    const dayOk=domRestricted&&dowRestricted?(domOk||dowOk):(domOk&&dowOk);
+    if(sets[0].has(d.getMinutes())&&sets[1].has(d.getHours())&&sets[3].has(d.getMonth()+1)&&dayOk)
+      runs.push(new Date(d));
+    d.setMinutes(d.getMinutes()+1);
+  }
+  return runs;
+}
+function rel(date){
+  const mins=Math.round((date-Date.now())/60000);
+  if(mins<60)return 'in '+mins+' min';
+  if(mins<60*24)return 'in '+(mins/60).toFixed(1).replace(/\.0$/,'')+' hours';
+  return 'in '+(mins/1440).toFixed(1).replace(/\.0$/,'')+' days';
+}
+function update(){
+  $('expr').textContent=values.join(' ');
+  $('err').style.display='none';
+  let sets;
+  try{ sets=FIELDS.map((f,i)=>parseField(values[i],f)); }
+  catch(e){ $('err').style.display='block'; $('err').textContent=e.message;
+    $('english').textContent=''; $('runs').innerHTML=''; return; }
+  $('english').textContent=english();
+  const runs=nextRuns(sets,5);
+  $('runs').innerHTML=runs.length?runs.map(d=>'<li><span>'+
+    d.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+
+    '</span><span class="rel">'+rel(d)+'</span></li>').join('')
+    :'<li>No run found in the next 5 years — check the date fields.</li>';
+  localStorage.setItem('cron-builder',JSON.stringify(values));
+}
+const PRESETS=[['Every minute','* * * * *'],['Every 15 minutes','*/15 * * * *'],['Hourly','0 * * * *'],
+ ['Weekdays 9 AM','0 9 * * 1-5'],['Daily midnight','0 0 * * *'],['Mondays 8:30 AM','30 8 * * 1'],
+ ['1st of month, 6 AM','0 6 1 * *'],['Every Sunday noon','0 12 * * 0'],['Twice daily','0 8,20 * * *']];
+PRESETS.forEach(([name,expr])=>{ const b=document.createElement('button'); b.textContent=name;
+  b.title=expr; b.onclick=()=>setExpr(expr); $('presets').appendChild(b); });
+function setExpr(expr){ values=expr.split(' '); values.forEach((v,i)=>$('f'+i).value=v); update(); }
+$('copy').onclick=async()=>{ await navigator.clipboard.writeText(values.join(' '));
+  $('copy').textContent='Copied ✓'; setTimeout(()=>$('copy').textContent='Copy expression',1400); };
+$('random').onclick=()=>{ const r=a=>a[Math.floor(Math.random()*a.length)];
+  setExpr([r(['0','15','30','*/10','*/20']),r(['6','8','9','12','18','23']),r(['*','*','1','15']),
+    r(['*','*','*/2']),r(['*','1-5','1','5','0,6'])].join(' ')); };
+$('tz').textContent='('+Intl.DateTimeFormat().resolvedOptions().timeZone+')';
+try{ const s=JSON.parse(localStorage.getItem('cron-builder')||'null');
+  if(Array.isArray(s)&&s.length===5){values=s;values.forEach((v,i)=>$('f'+i).value=v);} }catch(e){}
+update();
+setInterval(update,60000);
+</script></body></html>
