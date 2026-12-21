@@ -193,6 +193,25 @@
     white-space: nowrap;
   }
 </style>
+<style id="premium-polish">
+:root{--glow:#7dd3fc;--vio:#a78bfa}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(1200px 700px at 20% -10%,rgba(56,189,248,.35),transparent 60%),radial-gradient(1000px 600px at 90% 110%,rgba(167,139,250,.35),transparent 60%),linear-gradient(160deg,#050816,#0b1026 55%,#120a2e)!important;color:#eef2ff}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;background:radial-gradient(600px 300px at var(--mx,50%) var(--my,0%),rgba(255,255,255,.10),transparent 70%);mix-blend-mode:screen}
+canvas{filter:saturate(1.35) contrast(1.12) brightness(1.05) drop-shadow(0 18px 45px rgba(56,189,248,.35));border-radius:18px!important;box-shadow:0 25px 70px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.14),0 0 45px rgba(124,58,237,.35)!important}
+button,.btn,input,select,textarea{border-radius:14px!important;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease!important}
+button,.btn{background:linear-gradient(135deg,#0ea5e9,#7c3aed 60%,#db2777)!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:0 10px 28px rgba(124,58,237,.45),inset 0 1px 0 rgba(255,255,255,.5)!important;font-weight:700}
+button:hover,.btn:hover{transform:translateY(-2px) scale(1.02);filter:brightness(1.18);box-shadow:0 16px 38px rgba(56,189,248,.55)}
+button:active{transform:scale(.97)}
+h1,h2{letter-spacing:.02em;text-shadow:0 4px 30px rgba(56,189,248,.65)}
+.card,.panel,section,article,.tile,.cell{backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.18)}
+a{color:#7dd3fc}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:linear-gradient(#0ea5e9,#7c3aed);border-radius:99px}
+@keyframes floatIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+body>*{animation:floatIn .7s ease both}
+@media(max-width:640px){canvas{max-width:96vw!important;height:auto!important}}
+</style>
+<script>addEventListener('pointermove',e=>{document.documentElement.style.setProperty('--mx',e.clientX+'px');document.documentElement.style.setProperty('--my',e.clientY+'px')})</script>
 </head>
 <body>
 <div class="game-wrap" id="wrap">
