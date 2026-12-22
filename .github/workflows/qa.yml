@@ -15,15 +15,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check embedded JavaScript syntax
+      - name: Check embedded JavaScript in every standalone app
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
-          source = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script[^>]*>(.*?)</script>", source, re.S | re.I)
-          if not scripts:
-              raise SystemExit("No inline JavaScript found")
-          Path("/tmp/app.js").write_text("\n".join(scripts), encoding="utf-8")
+          pages = sorted(Path("portfolio/apps").rglob("index.html"))
+          if not pages:
+              raise SystemExit("No standalone app pages found")
+          for index, page in enumerate(pages):
+              scripts = re.findall(r"<script[^>]*>(.*?)</script>", page.read_text(encoding="utf-8"), re.S | re.I)
+              if not scripts:
+                  raise SystemExit(f"No inline JavaScript found: {page}")
+              Path(f"/tmp/er-app-{index}.js").write_text("\n".join(scripts), encoding="utf-8")
+          print(f"Extracted scripts from {len(pages)} standalone apps")
           PY
-          node --check /tmp/app.js
+          for file in /tmp/er-app-*.js; do node --check "$file"; done
+          echo "All standalone app scripts passed Node syntax validation."
