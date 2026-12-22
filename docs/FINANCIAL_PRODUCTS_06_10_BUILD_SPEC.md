@@ -1,122 +1,166 @@
-# Eleanor Ridge Financial Products 100 — Batch 2 Build Specification
+# Eleanor Ridge Financial Products 100 — Batch 2 (Products 06–10)
 
-**Pillar 1 · Products 06–10 · Status:** browser prototypes created; SEC ingestion and production integrations are not yet implemented.
+**Pillar 1: Institutional 13F, Whale Tracking & Fundamental Value Engines**
 
-## Shared data contract
+**Status:** five browser research prototypes are implemented on this feature branch and have demonstration fixtures plus CSV input. The shared SEC ingestion service, live alerts, licensed prices/factors, complete point-in-time backtests and production APIs are not yet implemented.
 
-All five products consume the canonical filing model established by Products 01–05. Preserve raw filing documents, accession numbers, CIKs, form types, report periods, actual filing timestamps, amendment lineage, normalized information-table rows and security-master mapping versions. Never overwrite the as-filed source. SEC 13F bulk data is explicitly as-filed and may contain redundancies or inconsistencies; reconciliation against full filings remains required.
+## Shared architecture
 
-Core tables:
-- `filing(accession, cik, form_type, filed_at, report_period, amendment_no, source_uri, raw_sha256)`
+These products are designed to consume the canonical `eleanor_ridge_core` data layer:
+
+- `filing(accession, cik, form_type, accepted_at, filed_at, report_period, amendment_no, raw_sha256)`
 - `holding(accession, row_id, cusip, issuer, class, value_usd_thousands, shares, share_type, put_call, discretion, other_manager)`
-- `security_map(cusip, issuer_id, ticker, figi, valid_from, valid_to, mapping_source)`
-- `entity_edge(from_id, to_id, relation_type, evidence_uri, confidence, valid_from, valid_to, reviewer_status)`
-- `quality_issue(accession, row_id, rule_id, severity, details)`
+- `security_map(cusip, issuer_id, ticker, figi, valid_from, valid_to, source)`
+- `financial_fact(cik, taxonomy, tag, unit, value, period_start, period_end, filed_at, accession)`
+- `market_bar(ticker_or_figi, session_date, open, close, volume, source, adjusted_flag)`
+- `manager_history(manager_id, cik, archetype, valid_from, valid_to, evidence_uri, reviewed_by)`
 
-## [06] Options Filing Lens
+Preserve original SEC filing documents and accession lineage. Keep report period, filing date and acceptance timestamp as separate fields. Normalize timestamps with their original offset and convert to America/New_York for market-session logic. A filing accepted after the market close cannot be traded at that same day's close; the first eligible execution is the next valid session.
 
-**Thesis:** identify reported put/call rows, changes in reported option-row values and manager-level differences without pretending the filings expose a complete options book.
+## [06/100] 13D/13G Activist Inflection & Governance Alpha Scanner
 
-**Mathematics:**
-- Reported option-row notional proxy: (V^{reported}_{i,j,t}=\sum_{r\in\mathcal O(i,j,t)} value_r). This is reported market value, not delta-adjusted notional.
-- Put/call reported value ratio: (PCR^{value}_{j,t}=\frac{\sum_i V^{put}_{i,j,t}}{\sum_i V^{call}_{i,j,t}+\epsilon}).
-- Row share of manager's reported portfolio: (w^{opt}_{i,j,t}=V^{reported}_{i,j,t}/\sum_k MV_{i,k,t}).
-- Period change is computed only between normalized, comparable rows after amendment and security mapping reconciliation.
+**Core thesis:** identify activist ownership disclosures, classify Item 4 campaign intent and measure post-publication event behavior.
 
-**Inputs:** 13F information-table `putCall`, CUSIP, issuer, value, shares, accession and filing date. A blank putCall means the row is not tagged as a put or call; do not infer it is an equity-only position without reviewing the record.
+**Regulatory/data caveat:** the amended Schedule 13D initial filing deadline is generally five business days after the triggering acquisition; Schedule 13G deadlines and amendment/conversion requirements vary by filer category and circumstances. A change in purpose or effect can require Schedule 13D filing, but do not implement a blanket “all 13G converts immediately” rule. The production rules engine must version current SEC rules and filing categories. See SEC's 2023 beneficial ownership modernization release: https://www.sec.gov/newsroom/press-releases/2023-219
 
-**MVP stack/endpoints:** Python, lxml, Pydantic, PostgreSQL, FastAPI and React. `GET /api/v1/options/rows`, `GET /api/v1/options/manager/{cik}`, `GET /api/v1/options/issuer/{cusip}`, `GET /api/v1/options/changes`. Seven days: normalize option rows; validate allowed tags; build put/call summaries; add accession lineage; dashboard; sample tests; QA and documentation.
+**Event study:**
+[
+AR_{i,t}=R_{i,t}-[R_{f,t}+eta_{M}(R_{M,t}-R_{f,t})+eta_{SMB}SMB_t+eta_{HML}HML_t]
+]
+[
+CAR_{[a,b]}=sum_{t=a}^{b}AR_{i,t}
+]
+Estimate beta parameters using a pre-event estimation window only. Event windows include [-1,+1], [+1,+10], [+1,+60] trading sessions. The event clock starts from SEC acceptance/public availability, mapped to the first executable market session.
 
-**Buyers:** event-driven funds, options research desks, data vendors, compliance and institutional research teams. Talent evidence: regulatory parsing and derivatives data caveat discipline.
+**Activist Campaign Score:**
+[
+ACS=w_1U(Item4)+w_2(FCF/EV)+w_3WinRate_{fund}
+]
+Normalize each component to a documented scale, report raw components and weights, and do not call the score “alpha” absent validated out-of-sample evidence. Item 4 classification is an NLP-assisted research label requiring error review.
 
-**v2.0:** attach dated underlying prices and contract metadata from licensed sources where available; add manager-level option-row change alerts. **v3.0:** estimate delta-adjusted exposure only when contract terms and a validated pricing model are available; add scenario Greeks and hedge uncertainty. Never claim 13F alone supplies strike, expiry, counterparty or complete Greeks.
+**MVP:** SEC Atom/RSS or EDGAR submissions poller; SC 13D, SC 13D/A, SC 13G and SC 13G/A parser; reporting person, subject issuer, CUSIP, ownership percentage and acceptance time; Item 4 catalyst labels; event-study fixture with exact timestamps. Seven-day plan: (1–2) poller and filing archive; (3–4) parser and catalyst taxonomy; (5–6) point-in-time event study; (7) Docker, tests and dashboard.
 
-## [07] Manager Network Graph
+**Stack/endpoints:** Python, aiohttp, lxml, spaCy/FinBERT, PostgreSQL, FastAPI, Streamlit/React. Planned endpoints: `/api/v1/activist/events`, `/issuer/{cik}`, `/campaign-score`, `/event-study`.
 
-**Thesis:** make manager and filing relationships auditable, avoid false affiliate consolidation and expose shared-discretion reporting links.
+**Buyers:** event-driven funds, governance research and risk-arbitrage desks. Monetization: institutional subscription/API after data rights and reliability validation; acquisition hook is accurate filing parsing and timestamp discipline.
 
-**Mathematics:**
-- Directed graph (G_t=(V_t,E_t)), with edge attributes relation type, validity interval, source and reviewer status.
-- Candidate edge probability (p_{ab}=\sigma(\beta_0+\beta^Tx_{ab})), calibrated on reviewed edges, not name similarity alone.
-- Weighted degree (d_i=\sum_j p_{ij}); report only as a graph descriptor, not proof of control.
-- Entity resolution precision/recall and false-merge rate are mandatory evaluation metrics.
+**v2.0:** add Form 4 insider cluster context and pre-event classifier with strict point-in-time controls. **v3.0:** DEF 14A/PREC14A proxy-statement diffs, nominee tracking and contest outcomes.
 
-**Inputs:** SEC cover-page other-manager information, CIK/legal-name history, official adviser disclosures and reviewed evidence URLs.
+## [07/100] Buffett-Style Owner Earnings & Economic Moat Screener
 
-**MVP stack/endpoints:** Python, FastAPI, PostgreSQL recursive queries or Neo4j, React graph UI. `GET /api/v1/entities/{cik}/edges`, `POST /api/v1/entities/review`, `GET /api/v1/entities/components`. Seven days: entity IDs; filing relationship parser; evidence-backed edge schema; confidence review queue; graph visualization; unit tests; false-merge QA.
+**Owner earnings proxy:**
+[
+OE_t=NI_t+D&A_t-SBC_t-CapEx_{maint,t}-Delta NWC_t
+]
+Greenwald-style maintenance CapEx heuristic:
+[
+CapEx_{maint,t}=CapEx_{total,t}-(PPE_{t-1}/Revenue_{t-1})Delta Revenue_t
+]
+This is an estimate, not a reported accounting fact. Negative or implausible maintenance estimates must be flagged for review. SBC treatment is a chosen economic-cost adjustment and should be shown separately from GAAP cash flow.
 
-**Buyers:** institutional data platforms, funds, compliance providers and research teams. Talent evidence: entity resolution, graph data modeling and human-in-the-loop governance.
+**ROIC/moat:**
+[
+ROIC_t=NOPAT_t/InvestedCapital_{t-1}
+]
+[
+MoatScore=rac{mean(ROIC_{5y}-WACC)}{sd(ROIC_{5y})}
+]
+Use consistent invested-capital definitions and a sector-appropriate WACC; a one-period score is not a moat assessment. Require at least five annual observations for the proposed stability metric.
 
-**v2.0:** temporal edge versioning and adviser/Form ADV enrichment. **v3.0:** graph embeddings for candidate discovery with mandatory human review and measured false-positive bounds.
+**MVP:** XBRL tag hierarchy and unit/period normalization; maintenance CapEx estimate; owner earnings yield; 5/10-year ROIC history; value-manager overlap from 13F. Validate against manually reconciled 10-K statements. Seven-day plan: (1–2) tag normalizer; (3–4) OE and ROIC calculations; (5–6) 13F cross-reference and tests; (7) CLI and tear-sheet.
 
-## [08] Institutional Portfolio Concentration
+**Stack/endpoints:** Python, Polars, Pydantic, DuckDB, Plotly; `/api/v1/fundamentals/xbrl`, `/owner-earnings`, `/roic`, `/moat`.
 
-**Thesis:** quantify concentration in disclosed holdings and compare managers or quarters with consistent denominators.
+**Buyers:** fundamental research platforms, family offices and long-only research teams. Monetization: data/API licensing and premium research workflows after validation.
 
-**Mathematics:**
-- Weight (w_j=MV_j/\sum_k MV_k), after duplicate and amendment treatment.
-- Herfindahl index (HHI=\sum_jw_j^2); effective position count (N_{eff}=1/HHI).
-- Top-(K) concentration (CR_K=\sum_{j=1}^{K}w_{(j)}).
-- Sector concentration (HHI_{sector}=\sum_s(\sum_{j\in s}w_j)^2).
-- Manager overlap for long-only normalized disclosed weights: (O(a,b)=\sum_j\min(w_{a,j},w_{b,j})).
+**v2.0:** probabilistic discounted owner-earnings valuation. **v3.0:** sector-specific ROIC mean-reversion estimates with walk-forward validation and interpretable model diagnostics.
 
-**Inputs:** normalized 13F values, security classifications, dated sector map and filing metadata. Treat 13F portfolio totals as disclosed universe, not total economic assets.
+## [08/100] Institutional Crowding, Liquidity Risk & Forced-Deleveraging Monitor
 
-**MVP stack/endpoints:** Python/NumPy, PostgreSQL, FastAPI, React/Plotly. `GET /api/v1/concentration/{cik}`, `GET /api/v1/concentration/sector/{cik}`, `GET /api/v1/overlap`. Seven days: normalized portfolio query; weights; HHI and effective count; sector grouping; overlap; dashboard; test against hand-calculated examples.
+**Institutional Crowding Index:**
+[
+ICI_i=(sum_j S_{i,j}/Float_i)	imes HHI_{i,HF}
+]
+[
+HHI_{i,HF}=sum_j(S_{i,j}/sum_kS_{i,k})^2
+]
+The result is a disclosed 13F ownership crowding proxy. It is not total ownership and can be stale due to quarterly reporting.
 
-**Buyers:** asset managers, consultants, wealth platforms and research vendors. Talent evidence: portfolio math, normalization and interpretable analytics.
+**Days to liquidate:**
+[
+DTL_i=rac{sum_j S_{i,j}}{gamma ADV_{20,i}}, quad gamma=0.10
+]
+Use consistent share units. This is a simple participation-rate estimate, not an exact liquidation forecast or market-impact model. Aggregate 13F positions can overlap affiliates and do not establish that all holders will liquidate simultaneously.
 
-**v2.0:** compare against peer groups and point-in-time sector classifications. **v3.0:** integrate liquidity, ADV, float and correlated crowding measures; add uncertainty intervals for incomplete holdings.
+**MVP:** sparse manager/security holdings matrix, portfolio cosine similarity, ICI and DTL for supplied securities, stress-period diagnostics, user portfolio CSV. Seven-day plan: (1–2) holdings matrix; (3–4) metrics and universe mapping; (5–6) historical stress study; (7) portfolio stress tester.
 
-## [09] Filing Quality Auditor
+**Stack/endpoints:** Python, NumPy, SciPy sparse, NetworkX, FastAPI, React/Dash; `/api/v1/crowding`, `/liquidity/dtl`, `/portfolio/stress`.
 
-**Thesis:** prevent malformed, duplicated, stale or inconsistently mapped filings from silently contaminating institutional signals.
+**Buyers:** prime brokerage risk teams, hedge-fund CROs, asset managers and research platforms. Monetization: risk-data/API subscriptions.
 
-**Mathematics and rules:**
-- Duplicate key candidate: (K=(accession,CUSIP,class,putCall,discretion,otherManager)); preserve distinct valid rows and review suspected duplicates rather than deleting blindly.
-- Row completeness (Q_r=\sum_m\omega_m I(field_m\ valid)/\sum_m\omega_m).
-- Filing reconciliation (E_v=|reported\ total-\sum_r row\ values|/\max(reported\ total,\epsilon)).
-- Outlier flag: robust modified z-score (M_i=0.6745(x_i-median(x))/MAD(x)), scoped by relevant peer group.
-- Quality is a set of explainable findings, not one opaque pass/fail score.
+**v2.0:** short interest and Reg SHO threshold-list context, subject to source/date coverage. **v3.0:** Almgren–Chriss market-impact scenarios with calibrated parameters and liquidity regimes.
 
-**Inputs:** original filing, parsed cover/summary/information table, SEC data-set rows, amendment lineage and security mapping.
+## [09/100] 13F Hidden-Put & Tail-Hedge Institutional Sentiment Index
 
-**MVP stack/endpoints:** Python, Pydantic, lxml, PostgreSQL, FastAPI. `POST /api/v1/quality/audit/{accession}`, `GET /api/v1/quality/issues`, `GET /api/v1/quality/reconciliation/{accession}`. Seven days: rules catalog; field validation; duplicate candidates; totals reconciliation; report UI; golden fixtures; regression tests.
+**Institutional Derivative Skew:**
+[
+IDS_{i,t}=rac{sum_jV^{Put}_{i,j,t}-sum_jV^{Call}_{i,j,t}}{sum_j(V^{Put}_{i,j,t}+V^{Call}_{i,j,t}+V^{Equity}_{i,j,t})}
+]
+Use only explicitly classified directional managers for the primary score. Manager archetypes must be sourced and reviewed, not guessed from a brand name.
 
-**Buyers:** data vendors, asset managers, compliance and investment research operations. Talent evidence: production data controls and auditability.
+**Abnormal hedge spike:**
+[
+Z_{hedge,i,t}=rac{IDS_{i,t}-mean(IDS_{i,t-8:t-1})}{sd(IDS_{i,t-8:t-1})}
+]
+Require at least eight prior comparable quarters; handle zero variance explicitly.
 
-**v2.0:** compare amendments to original filings and classify material corrections. **v3.0:** drift monitoring, anomaly prioritization and signed quality reports with reproducible parser versions.
+**Critical Form 13F limitation:** the information-table `value` is reported in thousands of dollars and represents the value of the reported security/underlying position, not option premium. The put/call field identifies option type, but 13F does not provide enough contract detail to infer reliable delta, strike, expiry or complete hedge exposure. Never label reported value as option premium or delta-adjusted notional.
 
-## [10] 13F Historical Replay
+**MVP:** parse `putCall`, shares and reported value; add reviewed manager archetypes; aggregate IDS by issuer/ETF; calculate rolling Z-score; test association with future realized volatility using filing-publication timestamps. Seven-day plan: (1–2) parser extension; (3–4) archetype and aggregation; (5–6) predictive regression with controls; (7) documented repository and CI.
 
-**Thesis:** eliminate look-ahead bias by rebuilding exactly which filings were publicly available at a selected historical timestamp.
+**Stack/endpoints:** Python, lxml, PostgreSQL, scikit-learn, Matplotlib; `/api/v1/options/sentiment`, `/hedge-spike`, `/manager-archetypes`.
 
-**Mathematics:**
-- Information set at knowledge time (\tau): (\mathcal I(\tau)=\{f: filed\_at(f)\le\tau\}).
-- For each manager/security pair, select the latest eligible report period, then the latest eligible amendment for that report period according to an explicit policy.
-- Signal (S_j(\tau)=g(\mathcal I(\tau))). All market features must also be point-in-time valid at (\tau).
-- Forward return evaluation starts after the filing became public, not at the historical report-period end.
+**Buyers:** volatility funds, derivatives desks and macro research providers. Monetization: institutional research feed after validation.
 
-**Inputs:** filing accession, report period, filing timestamp, amendment lineage, holdings and dated security mapping.
+**v2.0:** compare to daily options activity only with licensed, timestamped data. **v3.0:** sector-rotation hypotheses require pre-registered definitions and out-of-sample validation; no threshold-based trading claim should be assumed.
 
-**MVP stack/endpoints:** Python, PostgreSQL temporal queries, FastAPI, React timeline. `GET /api/v1/replay?as_of=`, `GET /api/v1/replay/{cik}/{cusip}`, `POST /api/v1/replay/backtest`. Seven days: temporal schema; availability filter; amendment selection; historical holdings query; replay UI; fixture tests; point-in-time leak test.
+## [10/100] Superinvestor Clone & Copycat Slippage-Adjusted Backtester
 
-**Buyers:** quant funds, investment research teams and data platforms. Talent evidence: temporal data systems and robust backtest design.
+**Trailing manager information ratio:**
+[
+IR_j=rac{mean(R_{p,j}-R_b)}{sd(R_{p,j}-R_b)}
+]
+[
+w_{j,t}=rac{max(0,IR_{j,t-1})}{sum_kmax(0,IR_{k,t-1})}
+]
+Estimate each IR using only data available before rebalance time. If all weights are zero, use an explicit fallback (e.g. equal weight) and disclose it.
 
-**v2.0:** add point-in-time security master, corporate actions and delisted securities. **v3.0:** implement walk-forward evaluation, filing-lag-aware event studies, transaction costs and survivorship-bias diagnostics.
+**Position weights:**
+[
+W_{i,t}=min(w_{max},sum_jw_{j,t}p_{i,j,t}), quad w_{max}=8%
+]
+Renormalization after caps must be explicit; do not silently exceed risk constraints.
 
-## Shared quality gates
+**MVP:** point-in-time query on SEC acceptance timestamps; manager weights from trailing returns; next-session open/VWAP execution; configurable 5–15 bps cost assumptions; delisted/security-history retention; SPY and equal-weight benchmark comparison. Seven-day plan: (1–2) PIT data; (3–4) constructor and cost engine; (5–6) tear sheets and bias tests; (7) open-source docs and CI.
 
-1. Every observation retains accession, filing date, report period and parser version.
-2. Amendment and duplicate handling is deterministic, documented and reviewable.
-3. All historical queries use actual public filing timestamps.
-4. No 13F-only output is represented as a complete portfolio or current position.
-5. Formula unit tests use hand-computed fixtures; browser tests exercise each product.
-6. Production SEC ingestion, manager identity resolution and licensed market-data connections remain separate milestones from these local browser prototypes.
+**Stack/endpoints:** Python, NumPy/Numba or vectorbt, PostgreSQL, Streamlit, QuantStats; `/api/v1/backtest/clone`, `/weights/managers`, `/attribution`.
 
-## Authoritative references
+**Buyers:** direct-indexing platforms, RIAs, investment research teams and quant hiring managers. Monetization: B2B analytics/API and research workflow licensing.
 
-- SEC Form 13F datasets: https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets
-- SEC Form 13F technical specifications (current version must be checked at implementation time): https://www.sec.gov/submit-filings/technical-specifications
-- SEC Form 13F FAQ: https://www.sec.gov/rules-regulations/staff-guidance/frequently-asked-questions-about-form-13f
+**v2.0:** tax-lot-aware rebalancing with jurisdiction-specific assumptions. **v3.0:** Black–Litterman views built from validated 13F consensus, covariance estimation and uncertainty-aware constraints.
+
+## Verification checklist
+
+- **Look-ahead:** all 13F and 13D signals use SEC acceptance/public filing time, converted to America/New_York market sessions; never use report-period end as the public signal timestamp.
+- **Survivorship:** retain acquired, bankrupt and delisted securities and historical identifiers in the backtest universe.
+- **Reproducibility:** pin dependencies, include SQLite/DuckDB sample fixtures and document commands; target a sub-60-second test run but only claim it after timing the CI job.
+- **Documentation:** architecture diagram, formula definitions, data provenance and simulated-performance disclaimer.
+- **No fabricated live data:** current browser prototypes use sample fixtures or user-uploaded CSV. No EDGAR poller, market-data subscription or production API is represented as live.
+
+## Authoritative source references
+
 - SEC EDGAR APIs: https://www.sec.gov/search-filings/edgar-application-programming-interfaces
+- SEC Form 13F FAQs: https://www.sec.gov/rules-regulations/staff-guidance/frequently-asked-questions-about-form-13f
+- SEC Form 13F datasets: https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets
+- SEC beneficial ownership reporting modernization: https://www.sec.gov/newsroom/press-releases/2023-219
+- Fama/French data library: https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html
