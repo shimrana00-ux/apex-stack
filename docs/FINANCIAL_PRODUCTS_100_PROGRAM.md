@@ -19,11 +19,11 @@ The canonical registry is `portfolio/financial-products-100/registry.json`. It c
 9. Data, Research & Governance
 10. Business Finance & Alternatives
 
-The searchable catalog is `portfolio/financial-products-100/index.html`.
+The searchable catalog is `portfolio/financial-products-100/index.html`. The portfolio directory and sitemap list the four working financial tools.
 
 ## Status policy
 
-A registry entry is not a completed product. Only entries with working functionality, tests, documentation and verified deployment may be marked Live. At the start of this program, Institutional 13F Intelligence is the first working prototype; the remaining entries are planned.
+A registry entry is not a completed product. Only entries with working functionality, tests, documentation and verified deployment may be marked Live. Four products currently have working browser prototypes: Institutional 13F Intelligence, Portfolio Risk Decomposer, DCF Scenario Builder and Compound Wealth Simulator. The remaining 96 registry entries are planned.
 
 ## Build sequence
 
@@ -125,7 +125,9 @@ A 13F filing can be used to study reported equity exposure, changes in disclosed
 - Financial Products 100 registry: created, 100 records.
 - Searchable catalog page: created.
 - Portfolio directory listing and sitemap: updated on the feature branch.
-- Institutional 13F Intelligence: existing browser-based comparison prototype.
+- Institutional 13F Intelligence: working browser-based comparison prototype.
+- Portfolio Risk Decomposer: working CSV-based realized-risk and component-contribution prototype.
+- DCF Scenario Builder: working FCFF discounted-cash-flow scenario prototype.
 - Automated SEC ingestion: not yet implemented.
 - Manager CIK/affiliate resolution: not yet implemented.
 - Other 99 concepts: roadmap entries, not yet individually implemented.
