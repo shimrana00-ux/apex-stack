@@ -211,7 +211,22 @@ a{color:#7dd3fc}
 body>*{animation:floatIn .7s ease both}
 @media(max-width:640px){canvas{max-width:96vw!important;height:auto!important}}
 </style>
-<script>addEventListener('pointermove',e=>{document.documentElement.style.setProperty('--mx',e.clientX+'px');document.documentElement.style.setProperty('--my',e.clientY+'px')})</script>
+<script>(function(){let q=false,x=0,y=0;addEventListener('pointermove',e=>{x=e.clientX;y=e.clientY;if(q)return;q=true;requestAnimationFrame(()=>{q=false;document.documentElement.style.setProperty('--mx',x+'px');document.documentElement.style.setProperty('--my',y+'px')})},{passive:true})})()</script>
+<meta name="theme-color" content="#0b1026">
+<style id="wave3-a11y">
+:root{color-scheme:dark}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #7dd3fc!important;outline-offset:3px!important;border-radius:6px}
+button,input,select,textarea,a.btn,.chip{min-height:44px}
+input,select,textarea{font-size:max(16px,1em)}
+canvas,img,svg,video{max-width:100%}
+img{height:auto}
+::selection{background:#2563eb;color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}body::before{display:none!important}}
+@media (forced-colors:active){button,.btn,.chip{forced-color-adjust:auto;border:1px solid ButtonText}}
+@media (max-width:640px){button,input,select,textarea{max-width:100%}h1{overflow-wrap:break-word}}
+</style>
 </head>
 <body>
 <div class="game-wrap" id="wrap">
@@ -643,5 +658,12 @@ if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded
 else boot();
 window.addEventListener('load', () => { resize(); boot(); });
 </script>
+<script id="wave3-a11y-js">(function(){
+document.querySelectorAll('canvas').forEach(function(c,i){if(!c.getAttribute('aria-label')){c.setAttribute('role','img');c.setAttribute('aria-label',(document.title||'Interactive canvas')+' visual display');}});
+document.querySelectorAll('button').forEach(function(b){if(!b.textContent.trim()&&b.dataset.name){b.setAttribute('aria-label',b.dataset.name);}});
+document.querySelectorAll('input,select,textarea').forEach(function(el){if(!el.getAttribute('aria-label')&&!el.id)return;if(!el.getAttribute('aria-label')&&!document.querySelector('label[for="'+el.id+'"]'))el.setAttribute('aria-label',el.placeholder||el.id.replace(/[-_]/g,' '));});
+document.querySelectorAll('a[target="_blank"]').forEach(function(a){a.rel='noopener noreferrer';});
+document.querySelectorAll('img').forEach(function(im){im.loading='lazy';im.decoding='async';if(!im.hasAttribute('alt'))im.alt='';});
+})();</script>
 </body>
 </html>
