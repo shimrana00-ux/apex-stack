@@ -16,7 +16,7 @@ async function collect(dir, prefix = "") {
   return found;
 }
 const pages = await collect(root);
-assert.equal(pages.length, 53, `Expected 50 app pages plus 3 nested productivity tools, found ${pages.length}`);
+assert.equal(pages.length, 62, `Expected 62 standalone app pages, found ${pages.length}`);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const pass = (name, detail = "") => console.log(`PASS ${name}${detail ? ": " + detail : ""}`);
@@ -28,14 +28,14 @@ const fail = (name, error) => { failures.push({ name, error: String(error) }); c
     const response = await page.goto("http://127.0.0.1:4173/portfolio/", { waitUntil: "domcontentloaded" });
     assert.equal(response?.status(), 200, "directory should return HTTP 200");
     const cards = page.locator("article.card");
-    assert.equal(await cards.count(), 50, "directory must contain exactly 50 cards");
+    assert.equal(await cards.count(), 60, "directory must contain exactly 60 cards");
     await page.locator('button[data-cat="Games"]').click();
     assert.equal(await cards.count(), 12, "Games filter should return 12 products");
     await page.locator('button[data-cat="All"]').click();
     await page.locator("#search").fill("Margin Calculator");
     assert.equal(await cards.count(), 1, "search should isolate Margin Calculator");
     assert.match(await cards.first().innerText(), /Margin Calculator/);
-    pass("portfolio directory", "50 cards, category filters and search");
+    pass("portfolio directory", "60 cards, category filters and search");
   } catch (e) { fail("portfolio directory", e); }
   finally { await page.close(); }
 }
@@ -162,6 +162,64 @@ for (const slug of pages) {
       await page.locator("#addBtn").click();
       assert.match(await page.locator("#noteList").innerText(), /QA timestamp note/);
       assert.match(await page.locator("#noteList").innerText(), /12:34/);
+    } else if (topSlug === "institutional-13f-intelligence") {
+      const priorXml = '<edgarSubmission><formData><informationTable><infoTable><nameOfIssuer>ACME CORP</nameOfIssuer><titleOfClass>COM</titleOfClass><cusip>000000001</cusip><value>1000</value><shrsOrPrnAmt><sshPrnamt>100</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable></informationTable></formData></edgarSubmission>';
+      const currentCsv = 'issuer,class,cusip,value,quantity\nACME CORP,COM,000000001,1600,150';
+      await page.locator("#priorFile").setInputFiles({name:"prior.xml",mimeType:"application/xml",buffer:Buffer.from(priorXml)});
+      await page.locator("#currentFile").setInputFiles({name:"current.csv",mimeType:"text/csv",buffer:Buffer.from(currentCsv)});
+      await page.locator("#analyze").click();
+      await page.waitForFunction(() => document.querySelector("#rows")?.innerText.includes("ACME CORP") || document.querySelector("#status")?.textContent.length > 0);
+      assert.match(await page.locator("#status").innerText(), /Comparison complete/);
+      assert.match(await page.locator("#rows").innerText(), /ACME CORP/);
+      assert.match(await page.locator("#rows").innerText(), /increased/);
+      assert.match(await page.locator("#nCurrent").innerText(), /1/);
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
+      assert.match(download.suggestedFilename(), /13f-comparison\.csv/);
+    } else if (topSlug === "compound-wealth-simulator") {
+      await page.locator("#initial").fill("10000");
+      await page.locator("#monthly").fill("500");
+      await page.locator("#years").fill("10");
+      await page.locator("#run").click();
+      assert.doesNotMatch(await page.locator("#p50").innerText(), /^—$/);
+      assert.match(await page.locator("#status").innerText(), /Simulation complete/);
+      assert.ok(await page.locator("canvas").count(), "percentile chart should render");
+    } else if (topSlug === "portfolio-risk-decomposer") {
+      await page.locator("#sample").click();
+      assert.match(await page.locator("#vol").innerText(), /%/);
+      assert.match(await page.locator("#results").innerText(), /SPY/);
+      assert.match(await page.locator("#status").innerText(), /observations analyzed/);
+    } else if (topSlug === "dcf-scenario-builder") {
+      await page.locator("#calc").click();
+      assert.doesNotMatch(await page.locator("#value").innerText(), /^—$/);
+      assert.match(await page.locator("#scenarios").innerText(), /Bear/);
+      await page.locator("#terminal").fill("12");
+      await page.locator("#calc").click();
+      assert.match(await page.locator("#status").innerText(), /terminal growth below WACC/);
+    } else if (topSlug === "options-filing-lens") {
+      await page.locator("#demo").click();
+      await page.locator("#run").click();
+      assert.match(await page.locator("#out").innerText(), /Board_Shakeup|M&A_Push/);
+      assert.match(await page.locator("#out").innerText(), /2026/);
+    } else if (topSlug === "manager-network-graph") {
+      await page.locator("#demo").click();
+      await page.locator("#run").click();
+      assert.match(await page.locator("#out").innerText(), /Owner earnings/);
+      assert.match(await page.locator("#out").innerText(), /ROIC/);
+    } else if (topSlug === "institutional-portfolio-concentration") {
+      await page.locator("#demo").click();
+      await page.locator("#run").click();
+      assert.match(await page.locator("#out").innerText(), /Days to liquidate/);
+      assert.match(await page.locator("#out").innerText(), /ABCD/);
+    } else if (topSlug === "filing-quality-auditor") {
+      await page.locator("#demo").click();
+      await page.locator("#run").click();
+      assert.match(await page.locator("#out").innerText(), /IDS/);
+      assert.match(await page.locator("#out").innerText(), /SPY/);
+    } else if (topSlug === "13f-historical-replay") {
+      await page.locator("#demo").click();
+      await page.locator("#run").click();
+      assert.match(await page.locator("#out").innerText(), /Delisted history/);
+      assert.match(await page.locator("#out").innerText(), /DEAD/);
     } else if (topSlug === "margin-calculator") {
       await page.locator("#cost").fill("100");
       await page.locator("#price").fill("200");

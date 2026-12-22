@@ -2,6 +2,7 @@ name: Static app QA
 on:
   push:
     branches:
+      - feature/financial-products-100-batch2
       - qa/functional-hardening-2026-12-19
   pull_request:
   workflow_dispatch:
@@ -9,21 +10,36 @@ permissions:
   contents: read
 jobs:
   syntax-check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check embedded JavaScript syntax
+      - name: Check embedded JavaScript in every standalone app
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
-          source = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script[^>]*>(.*?)</script>", source, re.S | re.I)
-          if not scripts:
-              raise SystemExit("No inline JavaScript found")
-          Path("/tmp/app.js").write_text("\n".join(scripts), encoding="utf-8")
+          pages = sorted(Path("portfolio/apps").rglob("index.html"))
+          if not pages:
+              raise SystemExit("No standalone app pages found")
+          count = 0
+          for index, page in enumerate(pages):
+              scripts = re.findall(r"<script[^>]*>(.*?)</script>", page.read_text(encoding="utf-8"), re.S | re.I)
+              if not scripts:
+                  continue
+              Path(f"/tmp/er-app-{index}.js").write_text("\\n".join(scripts), encoding="utf-8")
+              count += 1
+          print(f"Extracted inline JavaScript from {count} of {len(pages)} app pages")
           PY
-          node --check /tmp/app.js
+          for file in /tmp/er-app-*.js; do node --check "$file"; done
+          echo "All standalone app scripts passed Node syntax validation."
+      - name: Install browser QA runtime
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Start local static preview
+        run: python3 -m http.server 4173 --directory . > /tmp/er-preview.log 2>&1 &
+      - name: Run complete standalone app browser smoke suite
+        run: node scripts/smoke.mjs
