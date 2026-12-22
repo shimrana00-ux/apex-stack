@@ -164,7 +164,7 @@ for (const slug of pages) {
       assert.match(await page.locator("#noteList").innerText(), /12:34/);
     } else if (topSlug === "institutional-13f-intelligence") {
       const priorXml = '<edgarSubmission><formData><informationTable><infoTable><nameOfIssuer>ACME CORP</nameOfIssuer><titleOfClass>COM</titleOfClass><cusip>000000001</cusip><value>1000</value><shrsOrPrnAmt><sshPrnamt>100</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable></informationTable></formData></edgarSubmission>';
-      const currentCsv = 'Name of Issuer,Title of Class,CUSIP,Value,Shares,Put/Call\\nACME CORP,COM,000000001,1600,150,';
+      const currentCsv = 'Name of Issuer,Title of Class,CUSIP,Value,Shares,Put/Call\nACME CORP,COM,000000001,1600,150,';
       await page.locator("#priorFile").setInputFiles({name:"prior.xml",mimeType:"application/xml",buffer:Buffer.from(priorXml)});
       await page.locator("#currentFile").setInputFiles({name:"current.csv",mimeType:"text/csv",buffer:Buffer.from(currentCsv)});
       await page.locator("#analyze").click();
