@@ -174,7 +174,7 @@ for (const slug of pages) {
       assert.match(await page.locator("#rows").innerText(), /increased/);
       assert.match(await page.locator("#nCurrent").innerText(), /1/);
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
-      assert.match(download.suggestedFilename(), /13f-comparison\\.csv/);
+      assert.match(download.suggestedFilename(), /13f-comparison\.csv/);
     } else if (topSlug === "compound-wealth-simulator") {
       await page.locator("#initial").fill("10000");
       await page.locator("#monthly").fill("500");
