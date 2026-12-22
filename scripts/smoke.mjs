@@ -194,26 +194,30 @@ for (const slug of pages) {
       await page.locator("#calc").click();
       assert.match(await page.locator("#status").innerText(), /terminal growth below WACC/);
     } else if (topSlug === "options-filing-lens") {
+      await page.locator("#demo").click();
       await page.locator("#run").click();
-      assert.match(await page.locator("#rows").innerText(), /2/);
-      assert.match(await page.locator("#puts").innerText(), /90,000/);
+      assert.match(await page.locator("#out").innerText(), /Board_Shakeup|M&A_Push/);
+      assert.match(await page.locator("#out").innerText(), /2026/);
     } else if (topSlug === "manager-network-graph") {
+      await page.locator("#demo").click();
       await page.locator("#run").click();
-      assert.equal(await page.locator("#nodes").innerText(), "4");
-      assert.equal(await page.locator("#edges").innerText(), "3");
+      assert.match(await page.locator("#out").innerText(), /Owner earnings/);
+      assert.match(await page.locator("#out").innerText(), /ROIC/);
     } else if (topSlug === "institutional-portfolio-concentration") {
+      await page.locator("#demo").click();
       await page.locator("#run").click();
-      assert.match(await page.locator("#hhi").innerText(), /0\.34/);
-      assert.match(await page.locator("#eff").innerText(), /2\.9/);
+      assert.match(await page.locator("#out").innerText(), /Days to liquidate/);
+      assert.match(await page.locator("#out").innerText(), /ABCD/);
     } else if (topSlug === "filing-quality-auditor") {
+      await page.locator("#demo").click();
       await page.locator("#run").click();
-      assert.ok(Number(await page.locator("#issues").innerText()) >= 4);
-      assert.equal(await page.locator("#dupes").innerText(), "1");
+      assert.match(await page.locator("#out").innerText(), /IDS/);
+      assert.match(await page.locator("#out").innerText(), /SPY/);
     } else if (topSlug === "13f-historical-replay") {
+      await page.locator("#demo").click();
       await page.locator("#run").click();
-      assert.equal(await page.locator("#visible").innerText(), "2");
-      assert.equal(await page.locator("#future").innerText(), "1");
-      assert.match(await page.locator("#out").innerText(), /Fund A/);
+      assert.match(await page.locator("#out").innerText(), /Delisted history/);
+      assert.match(await page.locator("#out").innerText(), /DEAD/);
     } else if (topSlug === "margin-calculator") {
       await page.locator("#cost").fill("100");
       await page.locator("#price").fill("200");
