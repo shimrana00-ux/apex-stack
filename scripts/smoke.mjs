@@ -245,7 +245,7 @@ for (const slug of pages) {
       await page.locator("#run").click();
       assert.doesNotMatch(await page.locator("#primary").innerText(), /^—$/, "demo calculation should produce a metric");
       assert.doesNotMatch(await page.locator("#secondary").innerText(), /Input error/, "demo CSV should validate");
-      assert.ok((await page.locator("#preview").innerText()).length > 10, "escaped data preview should render");
+      assert.ok((await page.locator("#preview").innerHTML()).length > 100, "data preview table should render");
       await page.locator("#file").setInputFiles({name:"qa.csv",mimeType:"text/csv",buffer:Buffer.from("bad,headers\\n1,2")});
       await page.locator("#run").click();
       assert.match(await page.locator("#primary").innerText(), /Input error/, "invalid schema should show a validation error");
