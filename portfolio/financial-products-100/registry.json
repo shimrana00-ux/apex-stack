@@ -54,40 +54,40 @@
       "name": "Options Filing Lens",
       "category": "Institutional Intelligence",
       "description": "Inspect reportable option rows without assuming full option exposure.",
-      "status": "Planned",
-      "path": null
+      "status": "Live",
+      "path": "options-filing-lens"
     },
     {
       "id": "007-manager-network-graph",
       "name": "Manager Network Graph",
       "category": "Institutional Intelligence",
       "description": "Map reported manager relationships and shared discretion.",
-      "status": "Planned",
-      "path": null
+      "status": "Live",
+      "path": "manager-network-graph"
     },
     {
       "id": "008-institutional-portfolio-concentration",
       "name": "Institutional Portfolio Concentration",
       "category": "Institutional Intelligence",
       "description": "Measure top holdings, sector concentration and Herfindahl indices.",
-      "status": "Planned",
-      "path": null
+      "status": "Live",
+      "path": "institutional-portfolio-concentration"
     },
     {
       "id": "009-filing-quality-auditor",
       "name": "Filing Quality Auditor",
       "category": "Institutional Intelligence",
       "description": "Flag missing fields, duplicate rows and suspicious filing changes.",
-      "status": "Planned",
-      "path": null
+      "status": "Live",
+      "path": "filing-quality-auditor"
     },
     {
       "id": "010-13f-historical-replay",
       "name": "13F Historical Replay",
       "category": "Institutional Intelligence",
       "description": "Reconstruct only what was publicly knowable at each filing date.",
-      "status": "Planned",
-      "path": null
+      "status": "Live",
+      "path": "13f-historical-replay"
     },
     {
       "id": "011-factor-exposure-studio",
