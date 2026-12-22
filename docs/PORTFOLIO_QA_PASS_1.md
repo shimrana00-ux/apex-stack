@@ -66,3 +66,14 @@ The source inspection of all 53 HTML pages found:
 The portfolio is still under active QA. Passing the smoke suite means only that the tested baseline checks passed for the current commit. It does not certify the product as production-ready.
 
 All current features remain free and unlocked. This QA effort does not add subscriptions, paywalls, or premium restrictions.
+
+
+## Decision 4A — Infernox Tools differentiation
+
+The duplicate `infernoxbt1` page has been replaced on the QA branch with an independent local-first developer workbench. Wealth Playbook remains at `wealth-playbook-toolkit`.
+
+The new Infernox page implements Base64 UTF-8 encode/decode, URL component encode/decode, SHA-256 checksums, JWT payload decoding (explicitly not signature verification), and UUID v4 generation. The portfolio listing and CollectionPage item metadata now identify Infernox Tools as a Developer product.
+
+A dedicated product specification records the scope, privacy boundaries, known non-goals, and next quality improvements in `docs/INFERNOX_TOOLS_PRODUCT_SPEC.md`.
+
+The product-specific Playwright checks are being validated on the current branch. Until the full workflow is green, this implementation is committed but not approved for merge or production deployment.
