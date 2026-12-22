@@ -16,7 +16,7 @@ async function collect(dir, prefix = "") {
   return found;
 }
 const pages = await collect(root);
-assert.equal(pages.length, 53, `Expected 50 app pages plus 3 nested productivity tools, found ${pages.length}`);
+assert.equal(pages.length, 55, `Expected 52 independent app pages plus 3 nested productivity tools, found ${pages.length}`);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const pass = (name, detail = "") => console.log(`PASS ${name}${detail ? ": " + detail : ""}`);
@@ -28,7 +28,7 @@ const fail = (name, error) => { failures.push({ name, error: String(error) }); c
     const response = await page.goto("http://127.0.0.1:4173/portfolio/", { waitUntil: "domcontentloaded" });
     assert.equal(response?.status(), 200, "directory should return HTTP 200");
     const cards = page.locator("article.card");
-    assert.equal(await cards.count(), 50, "directory must contain exactly 50 cards");
+    assert.equal(await cards.count(), 53, "directory must contain exactly 53 cards");
     await page.locator('button[data-cat="Games"]').click();
     assert.equal(await cards.count(), 12, "Games filter should return 12 products");
     await page.locator('button[data-cat="All"]').click();
@@ -162,6 +162,25 @@ for (const slug of pages) {
       await page.locator("#addBtn").click();
       assert.match(await page.locator("#noteList").innerText(), /QA timestamp note/);
       assert.match(await page.locator("#noteList").innerText(), /12:34/);
+    } else if (topSlug === "institutional-13f-intelligence") {
+      const priorXml = '<edgarSubmission><formData><informationTable><infoTable><nameOfIssuer>ACME CORP</nameOfIssuer><titleOfClass>COM</titleOfClass><cusip>000000001</cusip><value>1000</value><shrsOrPrnAmt><sshPrnamt>100</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable></informationTable></formData></edgarSubmission>';
+      const currentCsv = 'Name of Issuer,Title of Class,CUSIP,Value,Shares,Put/Call\\nACME CORP,COM,000000001,1600,150,';
+      await page.locator("#priorFile").setInputFiles({name:"prior.xml",mimeType:"application/xml",buffer:Buffer.from(priorXml)});
+      await page.locator("#currentFile").setInputFiles({name:"current.csv",mimeType:"text/csv",buffer:Buffer.from(currentCsv)});
+      await page.locator("#analyze").click();
+      assert.match(await page.locator("#rows").innerText(), /ACME CORP/);
+      assert.match(await page.locator("#rows").innerText(), /increased/);
+      assert.match(await page.locator("#nCurrent").innerText(), /1/);
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
+      assert.match(download.suggestedFilename(), /13f-comparison\\.csv/);
+    } else if (topSlug === "compound-wealth-simulator") {
+      await page.locator("#initial").fill("10000");
+      await page.locator("#monthly").fill("500");
+      await page.locator("#years").fill("10");
+      await page.locator("#run").click();
+      assert.doesNotMatch(await page.locator("#p50").innerText(), /^—$/);
+      assert.match(await page.locator("#status").innerText(), /Simulation complete/);
+      assert.ok(await page.locator("canvas").count(), "percentile chart should render");
     } else if (topSlug === "margin-calculator") {
       await page.locator("#cost").fill("100");
       await page.locator("#price").fill("200");
