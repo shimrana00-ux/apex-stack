@@ -74,6 +74,27 @@ for (const slug of pages) {
       assert.ok((await page.locator("#preview").innerText()).includes("<script>alert(2)</script>"));
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       assert.match(download.suggestedFilename(), /eleanor-ridge-audit/);
+    } else if (topSlug === "infernoxbt1") {
+      await page.locator("#baseInput").fill("héllo 🌍");
+      await page.locator("#baseEncode").click();
+      assert.equal(await page.locator("#baseOut").innerText(), "aMOpbGxvIPCfjI0=", "Base64 should encode UTF-8");
+      await page.locator("#baseInput").fill("aMOpbGxvIPCfjI0=");
+      await page.locator("#baseDecode").click();
+      assert.equal(await page.locator("#baseOut").innerText(), "héllo 🌍", "Base64 should decode UTF-8");
+      await page.locator("#urlInput").fill("hello world/a?b=c");
+      await page.locator("#urlEncode").click();
+      assert.equal(await page.locator("#urlOut").innerText(), "hello%20world%2Fa%3Fb%3Dc");
+      await page.locator("#jwtInput").fill("eyJhbGciOiJub25lIn0.eyJzdWIiOiJxYSIsImFkbWluIjpmYWxzZX0.x");
+      await page.locator("#jwtRun").click();
+      assert.match(await page.locator("#jwtOut").innerText(), /"sub": "qa"/);
+      assert.match(await page.locator("#jwtStatus").innerText(), /NOT verified/);
+      await page.locator("#uuidCount").selectOption("5");
+      await page.locator("#uuidRun").click();
+      assert.equal((await page.locator("#uuidOut").innerText()).trim().split("\\n").length, 5, "UUID generator should create requested count");
+      await page.locator("#hashInput").fill("abc");
+      await page.locator("#hashRun").click();
+      await page.waitForFunction(() => document.querySelector("#hashOut")?.textContent.length === 64);
+      assert.equal(await page.locator("#hashOut").innerText(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "SHA-256 should match the known abc digest");
    } else if (topSlug === "option-sandbox") {
       await page.locator("#type").selectOption("call");
       await page.locator("#side").selectOption("short");
