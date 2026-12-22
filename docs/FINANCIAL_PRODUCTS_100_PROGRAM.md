@@ -136,4 +136,50 @@ A 13F filing can be used to study reported equity exposure, changes in disclosed
 - Automated SEC ingestion: not yet implemented.
 - Manager CIK/affiliate resolution: not yet implemented.
 - Other 99 concepts: roadmap entries, not yet individually implemented.
-\n\n## Batch 2 (Products 06–10)\n\nFive browser prototypes have been added on the Batch 2 feature branch. Their formulas, canonical data requirements, endpoint plans, seven-day MVP plans, buyer profiles and v2/v3 upgrade paths are documented in `docs/FINANCIAL_PRODUCTS_06_10_BUILD_SPEC.md`. SEC automated ingestion, production entity resolution, amendment reconciliation against complete source filings and market-data licensing remain unimplemented.\n
+\n\n## Batch 2 (Products 06–10) — revised specification
+
+The five products now match the detailed Pillar 1 definitions supplied for Batch 2:
+
+1. 13D/13G Activist Inflection & Governance Alpha Scanner
+2. Buffett-Style Owner Earnings & Economic Moat Screener
+3. Institutional Crowding, Liquidity Risk & Forced-Deleveraging Monitor
+4. 13F Hidden-Put & Tail-Hedge Institutional Sentiment Index
+5. Superinvestor Clone & Copycat Slippage-Adjusted Backtester
+
+Each has a browser prototype with a demonstration fixture and CSV upload. The implementations are transparent calculation prototypes, not production research services. SEC polling, XBRL ingestion, historical factor/price feeds, licensed data, full event studies, full survivorship-bias-free backtests and production APIs remain future work.
+
+See `docs/FINANCIAL_PRODUCTS_06_10_BUILD_SPEC.md` for the complete mathematics, regulatory/data caveats, endpoint architecture, MVP plans, buyer positioning and v2/v3 paths.
+
+### Shared architecture
+
+```mermaid
+flowchart TD
+  A[SEC EDGAR filings and XBRL] --> B[Raw immutable filing archive]
+  B --> C[Normalized CIK / CUSIP / accession layer]
+  D[Market, factor and corporate-action data] --> E[Point-in-time market store]
+  C --> F[Activist event scanner]
+  C --> G[Owner earnings and moat]
+  C --> H[Crowding and liquidity]
+  C --> I[13F option sentiment]
+  C --> J[Copycat backtester]
+  E --> F
+  E --> G
+  E --> H
+  E --> I
+  E --> J
+  F --> K[Research QA and provenance]
+  G --> K
+  H --> K
+  I --> K
+  J --> K
+```
+
+### Verification status
+
+- Browser prototypes and sample workflows: implemented on the Batch 2 branch.
+- Browser smoke-test assertions: updated; full Playwright CI result still requires a successful run.
+- Dependency pinning and per-product SQLite/DuckDB fixtures: not yet delivered.
+- Zero look-ahead and survivorship-bias-free full historical tests: not yet established.
+- Production SEC ingestion and live alerts: not yet implemented.
+- Backtested performance: no performance claims; sample calculations are illustrative.
+
