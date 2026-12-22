@@ -126,8 +126,14 @@ A 13F filing can be used to study reported equity exposure, changes in disclosed
 - Searchable catalog page: created.
 - Portfolio directory listing and sitemap: updated on the feature branch.
 - Institutional 13F Intelligence: working browser-based comparison prototype.
+- Options Filing Lens: working normalized-CSV put/call disclosure inspector; not a complete options-book reconstruction.
+- Manager Network Graph: working evidence/confidence relationship explorer; not automated CIK affiliate resolution.
+- Institutional Portfolio Concentration: working HHI, effective-count and top-five concentration calculator.
+- Filing Quality Auditor: working CSV validation and duplicate-key flagging prototype.
+- 13F Historical Replay: working filing-date availability replay using supplied normalized filing events.
 - Portfolio Risk Decomposer: working CSV-based realized-risk and component-contribution prototype.
 - DCF Scenario Builder: working FCFF discounted-cash-flow scenario prototype.
 - Automated SEC ingestion: not yet implemented.
 - Manager CIK/affiliate resolution: not yet implemented.
 - Other 99 concepts: roadmap entries, not yet individually implemented.
+\n\n## Batch 2 (Products 06–10)\n\nFive browser prototypes have been added on the Batch 2 feature branch. Their formulas, canonical data requirements, endpoint plans, seven-day MVP plans, buyer profiles and v2/v3 upgrade paths are documented in `docs/FINANCIAL_PRODUCTS_06_10_BUILD_SPEC.md`. SEC automated ingestion, production entity resolution, amendment reconciliation against complete source filings and market-data licensing remain unimplemented.\n
