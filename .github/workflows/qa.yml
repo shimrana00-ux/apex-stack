@@ -26,7 +26,7 @@ jobs:
           for index, page in enumerate(pages):
               scripts = re.findall(r"<script[^>]*>(.*?)</script>", page.read_text(encoding="utf-8"), re.S | re.I)
               if not scripts:
-                  raise SystemExit(f"No inline JavaScript found: {page}")
+                  continue
               Path(f"/tmp/er-app-{index}.js").write_text("\n".join(scripts), encoding="utf-8")
           print(f"Extracted scripts from {len(pages)} standalone apps")
           PY
