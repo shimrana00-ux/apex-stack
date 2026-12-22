@@ -45,13 +45,15 @@ for (const slug of pages) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   try {
+    const topSlug = slug.split("/")[0];
+    if (["2048-classic","2048-cyber","fibonacci-2584","gravity-2048","zen-256","blitz-2048","alchemy-2048","antimatter-2048","power-up-2048","grandmaster-2048"].includes(topSlug)) {
+      await page.addInitScript(() => { Math.random = () => 0; });
+    }
     const url = `http://127.0.0.1:4173/portfolio/apps/${slug.split("/").map(encodeURIComponent).join("/")}/`;
     const response = await page.goto(url, { waitUntil: "domcontentloaded" });
     assert.equal(response?.status(), 200, "page should return HTTP 200");
     assert.ok((await page.title()).trim(), "document title should exist");
     assert.ok((await page.locator("body").innerText()).trim().length > 20, "visible page content should exist");
-
-    const topSlug = slug.split("/")[0];
     if (["2048-classic","2048-cyber","fibonacci-2584","gravity-2048","zen-256","blitz-2048","alchemy-2048","antimatter-2048","power-up-2048","grandmaster-2048"].includes(topSlug)) {
       const board = page.locator(".board");
       assert.ok(await board.count(), "game board should render");
@@ -68,10 +70,50 @@ for (const slug of pages) {
       assert.match(await page.locator("#findings").innerText(), /duplicate row/i);
       await page.locator("#file").setInputFiles({name:"qa.csv",mimeType:"text/csv",buffer:Buffer.from('<img src=x onerror=alert(1)>,Amount\n<script>alert(2)</script>,10')});
       assert.equal(await page.locator("#preview img, #preview script").count(), 0, "CSV values must be escaped in preview");
+      await page.waitForFunction(() => document.querySelector("#preview")?.innerText.includes("<script>alert(2)</script>"));
       assert.ok((await page.locator("#preview").innerText()).includes("<script>alert(2)</script>"));
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       assert.match(download.suggestedFilename(), /eleanor-ridge-audit/);
-   } else if (topSlug === "json-formatter") {
+    } else if (topSlug === "infernoxbt1") {
+      await page.locator("#baseInput").fill("héllo 🌍");
+      await page.locator("#baseEncode").click();
+      assert.equal(await page.locator("#baseOut").innerText(), "aMOpbGxvIPCfjI0=", "Base64 should encode UTF-8");
+      await page.locator("#baseInput").fill("aMOpbGxvIPCfjI0=");
+      await page.locator("#baseDecode").click();
+      assert.equal(await page.locator("#baseOut").innerText(), "héllo 🌍", "Base64 should decode UTF-8");
+      await page.locator("#urlInput").fill("hello world/a?b=c");
+      await page.locator("#urlEncode").click();
+      assert.equal(await page.locator("#urlOut").innerText(), "hello%20world%2Fa%3Fb%3Dc");
+      await page.locator("#jwtInput").fill("eyJhbGciOiJub25lIn0.eyJzdWIiOiJxYSIsImFkbWluIjpmYWxzZX0.x");
+      await page.locator("#jwtRun").click();
+      assert.match(await page.locator("#jwtOut").innerText(), /"sub": "qa"/);
+      assert.match(await page.locator("#jwtStatus").innerText(), /NOT verified/);
+      await page.locator("#uuidCount").selectOption("5");
+      await page.locator("#uuidRun").click();
+      const generatedUuids = (await page.locator("#uuidOut").innerText()).trim().split("\n");
+      assert.equal(generatedUuids.length, 5, "UUID generator should create requested count");
+      assert.ok(generatedUuids.every(id => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)), "generated values must be UUID v4");
+      await page.locator("#hashInput").fill("abc");
+      await page.locator("#hashRun").click();
+      await page.waitForFunction(() => document.querySelector("#hashOut")?.textContent.length === 64);
+      assert.equal(await page.locator("#hashOut").innerText(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "SHA-256 should match the known abc digest");
+   } else if (topSlug === "option-sandbox") {
+      await page.locator("#type").selectOption("call");
+      await page.locator("#side").selectOption("short");
+      await page.locator("#calc").click();
+      const metricValues = async () => page.locator("#metrics .stat").evaluateAll(nodes => Object.fromEntries(nodes.map(node => [node.querySelector("small")?.textContent.trim(), node.querySelector("b")?.textContent.trim()])));
+      let metrics = await metricValues();
+      assert.equal(metrics["Max profit"], "$500.00", "short-call max profit must be limited to premium received");
+      assert.equal(metrics["Max loss"], "Unlimited", "short-call max loss must remain unlimited");
+      await page.locator("#type").selectOption("put");
+      await page.locator("#side").selectOption("short");
+      await page.locator("#strike").fill("100");
+      await page.locator("#premium").fill("5");
+      await page.locator("#calc").click();
+      metrics = await metricValues();
+      assert.equal(metrics["Max profit"], "$500.00", "short-put max profit must be limited to premium received");
+      assert.equal(metrics["Max loss"], "$9500.00", "short-put max loss must reflect strike less premium");
+    } else if (topSlug === "json-formatter") {
       await page.locator("#inp").fill('{"b":2,"a":1}');
       await page.locator("#fmt").click();
       assert.match(await page.locator("#out").innerText(), /"b"/);
@@ -131,6 +173,16 @@ for (const slug of pages) {
       assert.match(await page.locator("#totalProfit").innerText(), /180/);
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       assert.match(download.suggestedFilename(), /margin-analysis\.csv/);
+    } else if (slug === "productivity-apps/applytrack") {
+      await page.locator("#company").fill("QA Company");
+      await page.locator("#role").fill("QA Role");
+      await page.locator("#status").selectOption("Interview");
+      await page.locator("#save").click();
+      assert.match(await page.locator("#rows").innerText(), /QA Company/);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      assert.match(await page.locator("#rows").innerText(), /QA Company/, "application should persist after reload");
+      const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
+      assert.match(download.suggestedFilename(), /applytrack-applications\.csv/);
     } else {
       // General interaction probe: exercise one safe visible control and one editable field where present.
       const editable = page.locator('input[type="text"]:not([readonly]):not([disabled]), input[type="search"]:not([readonly]):not([disabled]), input[type="number"]:not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled])').first();
@@ -155,10 +207,10 @@ for (const slug of pages) {
 }
 
 // Responsive overflow audit on each standalone page.
-for (const slug of pages.filter(x => !x.includes("/"))) {
+for (const slug of pages) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
-    await page.goto(`http://127.0.0.1:4173/portfolio/apps/${encodeURIComponent(slug)}/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`http://127.0.0.1:4173/portfolio/apps/${slug.split("/").map(encodeURIComponent).join("/")}/`, { waitUntil: "domcontentloaded" });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (overflow > 24) fail(`${slug} mobile layout`, `horizontal overflow is ${overflow}px`);
   } catch (e) { fail(`${slug} mobile layout`, e); }
