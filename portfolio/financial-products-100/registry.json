@@ -91,43 +91,43 @@
     },
     {
       "id": "011-factor-exposure-studio",
-      "name": "Factor Exposure Studio",
+      "name": "Form 4 Insider Cluster Intelligence",
       "category": "Quantitative Research",
-      "description": "Estimate value, momentum, quality, size and low-volatility exposures.",
-      "status": "Planned",
-      "path": null
+      "description": "Detect clustered open-market insider purchases and sales using transaction codes, role weights, distinct-insider breadth and float-aware sizing.",
+      "status": "Live",
+      "path": "insider-cluster-intelligence"
     },
     {
       "id": "012-multi-factor-model-lab",
-      "name": "Multi-Factor Model Lab",
+      "name": "13F-HR/A Restatement & Confidential Filing Intelligence",
       "category": "Quantitative Research",
-      "description": "Build and compare transparent cross-sectional factor models.",
-      "status": "Planned",
-      "path": null
+      "description": "Compare original and amended 13F positions, quantify row-level restatements and preserve accession-level timing.",
+      "status": "Live",
+      "path": "13f-amendment-forensics"
     },
     {
       "id": "013-portfolio-risk-decomposer",
-      "name": "Portfolio Risk Decomposer",
+      "name": "Supply-Chain Revenue Attribution from 10-K Footnotes",
       "category": "Quantitative Research",
-      "description": "Attribute volatility and risk contributions across positions.",
+      "description": "Map disclosed customer and supplier relationships with revenue concentration, source-page provenance and confidence labels.",
       "status": "Live",
-      "path": "portfolio-risk-decomposer"
+      "path": "supply-chain-revenue-attribution"
     },
     {
       "id": "014-covariance-matrix-explorer",
-      "name": "Covariance Matrix Explorer",
+      "name": "Institutional Short-Interest Squeeze Predictors",
       "category": "Quantitative Research",
-      "description": "Inspect rolling covariance, correlation and shrinkage choices.",
-      "status": "Planned",
-      "path": null
+      "description": "Combine short interest, float, average volume, borrow utilization and borrow-fee assumptions into conditional squeeze-risk indicators.",
+      "status": "Live",
+      "path": "short-interest-squeeze-monitor"
     },
     {
       "id": "015-regime-detection-lab",
-      "name": "Regime Detection Lab",
+      "name": "Cross-Fund Capital Flow Momentum",
       "category": "Quantitative Research",
-      "description": "Test transparent rules for market regime classification.",
-      "status": "Planned",
-      "path": null
+      "description": "Aggregate subscriptions and redemptions to estimate net fund flows and flow rates across comparable categories and periods.",
+      "status": "Live",
+      "path": "cross-fund-capital-flow-momentum"
     },
     {
       "id": "016-statistical-arbitrage-sandbox",
