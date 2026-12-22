@@ -574,8 +574,8 @@
       "name": "Compound Wealth Simulator",
       "category": "Financial Planning & Wealth",
       "description": "Model contributions, compounding and uncertain return paths.",
-      "status": "Planned",
-      "path": null
+      "status": "Live",
+      "path": "compound-wealth-simulator"
     },
     {
       "id": "072-dividend-sustainability-analyzer",
