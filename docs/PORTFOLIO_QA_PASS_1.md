@@ -77,3 +77,16 @@ The new Infernox page implements Base64 UTF-8 encode/decode, URL component encod
 A dedicated product specification records the scope, privacy boundaries, known non-goals, and next quality improvements in `docs/INFERNOX_TOOLS_PRODUCT_SPEC.md`.
 
 The product-specific Playwright checks are being validated on the current branch. Until the full workflow is green, this implementation is committed but not approved for merge or production deployment.
+
+
+## Decision 5A — expanded 53-page static audit
+
+A follow-up source audit inspected all 53 HTML entry points on the QA branch. It reconfirmed the existing metadata backlog: 25 pages without meta descriptions, 52 without canonical tags, and 51 without Open Graph titles. These remain tracked defects; this pass does not claim the SEO backlog is fixed.
+
+A narrow source scan found no direct `eval()` or `new Function()` usage in the inspected pages. This is not a security certification and does not rule out other injection, DOM, storage, or dependency risks.
+
+Browser storage is used by multiple tools. Those apps require product-specific verification of persistence, import/export validation, corruption recovery, and safe handling of untrusted imported content. PulseCheck contains network functionality and needs focused review of user consent, destination validation, and clear disclosure before any endpoint request.
+
+The next functional QA wave should prioritize data-bearing tools (ApplyTrack, OpenLedger, Receipt & Warranty Vault, Clipboard Vault, File Sorter, Habit Ledger, Flashcards, Invoice Generator, Quote Builder, Lead Tracker, and Workflow Builder), then finance calculators and creative tools. Each needs explicit happy-path, invalid-input, persistence, export/import, and mobile acceptance checks rather than a generic page-open test.
+
+The expanded static audit is diagnostic only. It does not establish that all 50 products are feature-complete or production-ready.
