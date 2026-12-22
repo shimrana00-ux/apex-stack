@@ -110,8 +110,8 @@
       "name": "Portfolio Risk Decomposer",
       "category": "Quantitative Research",
       "description": "Attribute volatility and risk contributions across positions.",
-      "status": "Planned",
-      "path": null
+      "status": "Live",
+      "path": "portfolio-risk-decomposer"
     },
     {
       "id": "014-covariance-matrix-explorer",
@@ -262,8 +262,8 @@
       "name": "DCF Scenario Builder",
       "category": "Fundamental & Buffett Research",
       "description": "Build base, bull and bear discounted cash-flow cases.",
-      "status": "Planned",
-      "path": null
+      "status": "Live",
+      "path": "dcf-scenario-builder"
     },
     {
       "id": "033-owner-earnings-analyzer",
