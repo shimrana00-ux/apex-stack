@@ -90,7 +90,9 @@ for (const slug of pages) {
       assert.match(await page.locator("#jwtStatus").innerText(), /NOT verified/);
       await page.locator("#uuidCount").selectOption("5");
       await page.locator("#uuidRun").click();
-      assert.equal((await page.locator("#uuidOut").innerText()).trim().split("\\n").length, 5, "UUID generator should create requested count");
+      const generatedUuids = (await page.locator("#uuidOut").innerText()).trim().split("\n");
+      assert.equal(generatedUuids.length, 5, "UUID generator should create requested count");
+      assert.ok(generatedUuids.every(id => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)), "generated values must be UUID v4");
       await page.locator("#hashInput").fill("abc");
       await page.locator("#hashRun").click();
       await page.waitForFunction(() => document.querySelector("#hashOut")?.textContent.length === 64);
