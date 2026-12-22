@@ -16,7 +16,7 @@ async function collect(dir, prefix = "") {
   return found;
 }
 const pages = await collect(root);
-assert.equal(pages.length, 57, `Expected 52 independent app pages plus 3 nested productivity tools, found ${pages.length}`);
+assert.equal(pages.length, 62, `Expected 62 standalone app pages, found ${pages.length}`);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const pass = (name, detail = "") => console.log(`PASS ${name}${detail ? ": " + detail : ""}`);
@@ -28,14 +28,14 @@ const fail = (name, error) => { failures.push({ name, error: String(error) }); c
     const response = await page.goto("http://127.0.0.1:4173/portfolio/", { waitUntil: "domcontentloaded" });
     assert.equal(response?.status(), 200, "directory should return HTTP 200");
     const cards = page.locator("article.card");
-    assert.equal(await cards.count(), 55, "directory must contain exactly 53 cards");
+    assert.equal(await cards.count(), 60, "directory must contain exactly 60 cards");
     await page.locator('button[data-cat="Games"]').click();
     assert.equal(await cards.count(), 12, "Games filter should return 12 products");
     await page.locator('button[data-cat="All"]').click();
     await page.locator("#search").fill("Margin Calculator");
     assert.equal(await cards.count(), 1, "search should isolate Margin Calculator");
     assert.match(await cards.first().innerText(), /Margin Calculator/);
-    pass("portfolio directory", "50 cards, category filters and search");
+    pass("portfolio directory", "60 cards, category filters and search");
   } catch (e) { fail("portfolio directory", e); }
   finally { await page.close(); }
 }
@@ -193,6 +193,27 @@ for (const slug of pages) {
       await page.locator("#terminal").fill("12");
       await page.locator("#calc").click();
       assert.match(await page.locator("#status").innerText(), /terminal growth below WACC/);
+    } else if (topSlug === "options-filing-lens") {
+      await page.locator("#run").click();
+      assert.match(await page.locator("#rows").innerText(), /2/);
+      assert.match(await page.locator("#puts").innerText(), /90,000/);
+    } else if (topSlug === "manager-network-graph") {
+      await page.locator("#run").click();
+      assert.equal(await page.locator("#nodes").innerText(), "4");
+      assert.equal(await page.locator("#edges").innerText(), "3");
+    } else if (topSlug === "institutional-portfolio-concentration") {
+      await page.locator("#run").click();
+      assert.match(await page.locator("#hhi").innerText(), /0\.34/);
+      assert.match(await page.locator("#eff").innerText(), /2\.9/);
+    } else if (topSlug === "filing-quality-auditor") {
+      await page.locator("#run").click();
+      assert.ok(Number(await page.locator("#issues").innerText()) >= 4);
+      assert.equal(await page.locator("#dupes").innerText(), "1");
+    } else if (topSlug === "13f-historical-replay") {
+      await page.locator("#run").click();
+      assert.equal(await page.locator("#visible").innerText(), "2");
+      assert.equal(await page.locator("#future").innerText(), "1");
+      assert.match(await page.locator("#out").innerText(), /Fund A/);
     } else if (topSlug === "margin-calculator") {
       await page.locator("#cost").fill("100");
       await page.locator("#price").fill("200");
