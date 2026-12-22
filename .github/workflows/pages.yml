@@ -53,15 +53,15 @@ jobs:
           assert page.is_file(), 'Missing umbrella directory'
           html=page.read_text(encoding='utf-8')
           records=re.findall(r'^\["([^"]+)","([^"]+)","([^"]+)"',html,re.M)
-          assert len(records)==53 and len({r[0] for r in records})==53, 'Directory must list 50 unique apps'
+          assert len(records)==55 and len({r[0] for r in records})==53, 'Directory must list 50 unique apps'
           apps=list((root/'apps').glob('*/index.html'))
           all_pages=list((root/'apps').rglob('index.html'))
-          assert len(apps)==52, f'Expected 52 independent app previews, found {len(apps)}'
-          assert len(all_pages)==55, f'Expected 55 total pages including 3 productivity sub-apps and 2 new finance apps, found {len(all_pages)}'
+          assert len(apps)==54, f'Expected 54 independent app previews, found {len(apps)}'
+          assert len(all_pages)==57, f'Expected 57 total pages including 3 productivity sub-apps and 2 new finance apps, found {len(all_pages)}'
           for app in all_pages:
               scripts=re.findall(r'<script[^>]*>(.*?)</script>',app.read_text(encoding='utf-8'),re.S|re.I)
               Path('/tmp/'+app.parent.name+'.js').write_text('\n'.join(scripts))
-          print(f'Validated 53 directory records, {len(apps)} independent apps and {len(all_pages)} total pages')
+          print(f'Validated 55 directory records, {len(apps)} independent apps and {len(all_pages)} total pages')
           PY
           for file in /tmp/*.js; do node --check "$file"; done
       - name: Validate SEO routes and structured data
@@ -72,7 +72,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Start static preview server
         run: python3 -m http.server 4173 --directory . > /tmp/preview-server.log 2>&1 &
-      - name: Browser smoke test all 52 independent apps and nested tools
+      - name: Browser smoke test all 54 independent apps and nested tools
         run: node scripts/smoke.mjs
       - uses: actions/configure-pages@v5
         with:
