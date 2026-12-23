@@ -1,6 +1,6 @@
 # SaaS Architecture — Target State and Implementation Rules
 
-This document defines the intended shared platform for Shimran Labs. It does not assert that authentication, cloud persistence, billing, or third-party integrations are already deployed.
+This document defines the intended shared platform for Eleanor Ridge. It does not assert that authentication, cloud persistence, billing, or third-party integrations are already deployed.
 
 ## Product policy
 All currently published functionality remains free and unlocked. Do not add subscription checks, premium flags, feature locks, or paywalls. If monetization is introduced later, it must be a separately approved product decision and must not silently disable existing free functionality.
