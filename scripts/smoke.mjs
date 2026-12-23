@@ -56,11 +56,13 @@ for (const slug of pages) {
       const board = page.locator(".board");
       assert.ok(await board.count(), "game board should render");
       const before = await board.innerText();
-      await page.keyboard.press("ArrowLeft");
-      await page.waitForTimeout(150);
-      await page.keyboard.press("ArrowDown");
-      await page.waitForTimeout(150);
-      const after = await board.innerText();
+      let after = before;
+      for (const key of ["ArrowLeft", "ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "ArrowDown"]) {
+        await page.keyboard.press(key);
+        await page.waitForTimeout(150);
+        after = await board.innerText();
+        if (after !== before) break;
+      }
       assert.notEqual(after, before, "keyboard input should change the game board");
     } else if (topSlug === "-eleanors-ridge") {
       await page.locator("#sample").click();
