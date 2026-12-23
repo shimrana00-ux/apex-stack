@@ -55,4 +55,23 @@
   <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/productivity-apps/applytrack/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/productivity-apps/openledger/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/productivity-apps/pulsecheck/</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/wacc-calculator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/roic-calculator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/graham-number-calculator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/margin-of-safety-calculator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/owner-earnings-calculator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/reverse-dcf-implied-growth/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/sum-of-parts-valuation/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/buyback-yield-calculator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/earnings-yield-vs-bond/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/dcf-valuation-calculator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/ev-ebitda-calculator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/peg-ratio-calculator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/price-to-book-analyzer/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/dividend-yield-calculator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/free-cash-flow-yield/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/dividend-payout-ratio/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/dividend-income-planner/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shimrana00-ux.github.io/apex-stack/portfolio/apps/yield-on-cost-calculator/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
 </urlset>
