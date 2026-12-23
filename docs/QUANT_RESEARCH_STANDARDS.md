@@ -1,7 +1,7 @@
 # Quantitative Research Standards
 
 ## Purpose
-These standards govern every financial model, strategy simulator, portfolio analysis, and backtest published under Shimran Labs. They are a development and disclosure contract—not a claim that every listed capability is already implemented.
+These standards govern every financial model, strategy simulator, portfolio analysis, and backtest published under Eleanor Ridge. They are a development and disclosure contract—not a claim that every listed capability is already implemented.
 
 ## 1. Data provenance
 Every analysis must identify:
