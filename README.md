@@ -1,8 +1,8 @@
-# Shimran Labs — 50 free apps, one connected portfolio
+# Eleanor Ridge — a connected portfolio of independent software products
 
 **Explore the live portfolio:** https://shimrana00-ux.github.io/apex-stack/portfolio/
 
-Shimran Labs is an independent software portfolio by Shimran Alam: 50 indexed browser applications across business, quantitative finance, developer tooling, productivity, games, and creative computing. The directory includes direct links to each app, and three additional productivity sub-tools are available within the Productivity Apps hub.
+Eleanor Ridge is an independent software company building a connected portfolio of browser applications across business, quantitative finance, developer tooling, productivity, games, and creative computing. The directory includes direct links to each product, with additional productivity tools available within the Productivity Apps hub.
 
 ## Product principles
 - **Free access:** all currently published app features are available without premium tiers or paywalls.
