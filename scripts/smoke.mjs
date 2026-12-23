@@ -70,7 +70,7 @@ for (const slug of pages) {
       assert.equal(await page.locator("#preview img, #preview script").count(), 0, "CSV values must be escaped in preview");
       assert.ok((await page.locator("#preview").innerText()).includes("<script>alert(2)</script>"));
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
-      assert.match(download.suggestedFilename(), /eleanor-ridge-audit/);
+      assert.equal(download.suggestedFilename(), "frame-perfect-finds-audit.txt");
    } else if (topSlug === "json-formatter") {
       await page.locator("#inp").fill('{"b":2,"a":1}');
       await page.locator("#fmt").click();
