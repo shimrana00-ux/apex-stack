@@ -31,7 +31,7 @@ jobs:
           html = Path("portfolio/index.html").read_text(encoding="utf-8")
           assert "Eleanor Ridge" in html, "Eleanor Ridge brand missing"
           assert "Shimran Labs" not in html and "Shimran Alam" not in html, "Legacy brand remains"
-          assert "not 50 independently completed SaaS products" in html, "Portfolio scope disclosure missing"
+          assert "not 68 independently completed SaaS products" in html, "Portfolio scope disclosure missing"
 
           class JsonLd(HTMLParser):
               def __init__(self):
@@ -56,8 +56,8 @@ jobs:
           assert parser.parts, "JSON-LD structured data missing"
           data = json.loads(parser.parts[0])
           assert data.get("@type") == "CollectionPage", "Expected CollectionPage schema"
-          assert data.get("mainEntity", {}).get("numberOfItems") == 50, "Indexed item count mismatch"
+          assert data.get("mainEntity", {}).get("numberOfItems") == 68, "Indexed item count mismatch"
           items = data["mainEntity"].get("itemListElement", [])
-          assert len(items) == 50, f"Expected 50 indexed entries, got {len(items)}"
-          print("Portfolio branding, scope disclosure, and 50-entry JSON-LD validated.")
+          assert len(items) == 68, f"Expected 68 indexed entries, got {len(items)}"
+          print("Portfolio branding, scope disclosure, and 68-entry JSON-LD validated.")
           PY
