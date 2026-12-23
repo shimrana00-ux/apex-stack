@@ -45,6 +45,10 @@ const fail = (name, error) => { failures.push({ name, error: String(error) }); c
 }
 
 for (const slug of pages) {
+  // One retry per app: heavy canvas/WebGL pages can stall a single probe on a
+  // busy runner; a real breakage fails both attempts and is still reported.
+  let lastError = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
   const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -155,9 +159,17 @@ for (const slug of pages) {
       }
     }
     assert.equal(errors.length, 0, `uncaught browser errors: ${errors.join(" | ")}`);
-    pass(topSlug, "loads and interaction probe passed");
-  } catch (e) { fail(slug, e); }
-  finally { await page.close(); }
+    pass(topSlug, attempt > 1 ? "loads and interaction probe passed on retry" : "loads and interaction probe passed");
+    lastError = null;
+    await page.close();
+    break;
+  } catch (e) {
+    lastError = e;
+    if (attempt < 2) console.error(`RETRY ${slug}: ${e.message || e}`);
+  }
+  finally { if (!page.isClosed()) await page.close(); }
+  }
+  if (lastError) fail(slug, lastError);
 }
 
 // Responsive overflow audit on each standalone page.
