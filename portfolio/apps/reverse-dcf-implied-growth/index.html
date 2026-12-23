@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reverse DCF Implied Growth — Eleanor Ridge</title>
+  <meta name="description" content="Free standalone reverse DCF calculator solving for the FCF growth rate implied by the current share price. Part of Eleanor Ridge free tools.">
+  <meta name="theme-color" content="#0f172a">
+  <style>
+    :root {
+      --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+      --accent: #0f766e; --accent-bg: #ccfbf1; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    main { max-width: 560px; margin: 0 auto; padding: 48px 20px 64px; }
+    header { margin-bottom: 28px; }
+    .brand { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin: 0 0 8px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin: 0; }
+    section { background: var(--card); padding: 28px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    label { display: block; margin: 18px 0 6px; font-weight: 600; font-size: 0.9rem; }
+    label:first-of-type { margin-top: 0; }
+    input { width: 100%; padding: 12px 14px; font-size: 1.05rem; border: 1px solid var(--border); border-radius: 10px; background: #fff; transition: border-color 0.15s; }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15); }
+    output { display: block; margin-top: 28px; padding: 20px; background: var(--accent-bg); border-radius: 12px; font-size: 1.05rem; line-height: 1.7; border: 1px solid #99f6e4; }
+    output b { color: var(--accent); }
+    .disclaimer { margin-top: 24px; font-size: 0.85rem; color: var(--muted); }
+    footer { margin-top: 40px; text-align: center; font-size: 0.8rem; color: var(--muted); }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .back { display: inline-block; margin-bottom: 16px; font-size: 13px; color: var(--accent); text-decoration: none; }
+    .back:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="../../">← App universe</a>
+    <header>
+      <div class="brand">Eleanor Ridge</div>
+      <h1>Reverse DCF Implied Growth</h1>
+      <p class="subtitle">What FCF growth is the market pricing in?</p>
+    </header>
+    <section>
+      <label>Share price ($)
+        <input id="pr" type="number" value="100" step="any" min="0">
+      </label>
+      <label>Free cash flow per share ($)
+        <input id="f" type="number" value="5" step="any">
+      </label>
+      <label>Discount rate (%)
+        <input id="r" type="number" value="10" step="any">
+      </label>
+      <label>Forecast years
+        <input id="y" type="number" value="10" step="1" min="1">
+      </label>
+      <label>Terminal growth (%)
+        <input id="t" type="number" value="3" step="any">
+      </label>
+      <output id="out"></output>
+      <p class="disclaimer">For education only — not financial advice. Highly sensitive to discount and terminal assumptions.</p>
+    </section>
+    <footer>
+      Free tool by <a href="https://github.com/shimrana00-ux">Eleanor Ridge</a> ·
+      <a href="https://github.com/shimrana00-ux/reverse-dcf-implied-growth">Source</a> · MIT License
+    </footer>
+  </main>
+  <script>
+    const v = id => +document.getElementById(id).value || 0;
+    function pv(g) {
+      const R = v('r') / 100, T = v('t') / 100, Y = Math.max(1, v('y'));
+      let s = 0;
+      for (let i = 1; i <= Y; i++) s += v('f') * Math.pow(1 + g, i) / Math.pow(1 + R, i);
+      const term = v('f') * Math.pow(1 + g, Y) * (1 + T) / (R - T);
+      return s + term / Math.pow(1 + R, Y);
+    }
+    function calc() {
+      if (v('r') <= v('t')) {
+        document.getElementById('out').textContent = 'Discount rate must exceed terminal growth.';
+        return;
+      }
+      let lo = -0.9, hi = 2;
+      for (let i = 0; i < 100; i++) {
+        const m = (lo + hi) / 2;
+        pv(m) < v('pr') ? lo = m : hi = m;
+      }
+      const g = ((lo + hi) / 2) * 100;
+      document.getElementById('out').innerHTML =
+        `Implied FCF growth: <b>${g.toFixed(1)}% per year</b> for ${v('y')} years`;
+    }
+    document.querySelectorAll('input').forEach(i => i.addEventListener('input', calc));
+    calc();
+  </script>
+</body>
+</html>
