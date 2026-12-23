@@ -1,5 +1,5 @@
 import { chromium } from "playwright";
-import { readdir, stat } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import assert from "node:assert/strict";
 
@@ -16,7 +16,11 @@ async function collect(dir, prefix = "") {
   return found;
 }
 const pages = await collect(root);
-assert.equal(pages.length, 71, `Expected 68 app pages plus 3 nested productivity tools, found ${pages.length}`);
+const portfolioHtml = await readFile("portfolio/index.html", "utf8");
+const records = [...portfolioHtml.matchAll(/^\["([^"]+)","([^"]+)","([^"]+)"/gm)];
+assert.ok(records.length, "Directory records missing");
+const gamesCount = records.filter(r => r[3] === "Games").length;
+assert.equal(pages.length, records.length + 3, `Expected ${records.length} app pages plus 3 nested productivity tools, found ${pages.length}`);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const pass = (name, detail = "") => console.log(`PASS ${name}${detail ? ": " + detail : ""}`);
@@ -28,14 +32,14 @@ const fail = (name, error) => { failures.push({ name, error: String(error) }); c
     const response = await page.goto("http://127.0.0.1:4173/portfolio/", { waitUntil: "domcontentloaded" });
     assert.equal(response?.status(), 200, "directory should return HTTP 200");
     const cards = page.locator("article.card");
-    assert.equal(await cards.count(), 68, "directory must contain exactly 68 cards");
+    assert.equal(await cards.count(), records.length, "directory must contain one card per record");
     await page.locator('button[data-cat="Games"]').click();
-    assert.equal(await cards.count(), 12, "Games filter should return 12 products");
+    assert.equal(await cards.count(), gamesCount, "Games filter should return every Games product");
     await page.locator('button[data-cat="All"]').click();
     await page.locator("#search").fill("Margin Calculator");
     assert.equal(await cards.count(), 1, "search should isolate Margin Calculator");
     assert.match(await cards.first().innerText(), /Margin Calculator/);
-    pass("portfolio directory", "68 cards, category filters and search");
+    pass("portfolio directory", `${records.length} cards, category filters and search`);
   } catch (e) { fail("portfolio directory", e); }
   finally { await page.close(); }
 }
