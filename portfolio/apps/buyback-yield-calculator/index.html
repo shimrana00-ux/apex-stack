@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buyback Yield Calculator — Eleanor Ridge</title>
+  <meta name="description" content="Free standalone buyback yield and total shareholder yield calculator. Part of Eleanor Ridge free tools.">
+  <meta name="theme-color" content="#0f172a">
+  <style>
+    :root { --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --accent: #0f766e; --accent-bg: #ccfbf1; --border: #e2e8f0; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    main { max-width: 560px; margin: 0 auto; padding: 48px 20px 64px; }
+    header { margin-bottom: 28px; }
+    .brand { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+    h1 { font-size: 1.75rem; font-weight: 700; margin: 0 0 8px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin: 0; }
+    section { background: var(--card); padding: 28px; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    label { display: block; margin: 18px 0 6px; font-weight: 600; font-size: 0.9rem; }
+    label:first-of-type { margin-top: 0; }
+    input { width: 100%; padding: 12px 14px; font-size: 1.05rem; border: 1px solid var(--border); border-radius: 10px; background: #fff; transition: border-color 0.15s; }
+    input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15); }
+    output { display: block; margin-top: 28px; padding: 20px; background: var(--accent-bg); border-radius: 12px; font-size: 1.05rem; line-height: 1.7; border: 1px solid #99f6e4; }
+    output b { color: var(--accent); }
+    .disclaimer { margin-top: 24px; font-size: 0.85rem; color: var(--muted); }
+    footer { margin-top: 40px; text-align: center; font-size: 0.8rem; color: var(--muted); }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    .back { display: inline-block; margin-bottom: 16px; font-size: 13px; color: var(--accent); text-decoration: none; }
+    .back:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="../../">← App universe</a>
+    <header>
+      <div class="brand">Eleanor Ridge</div>
+      <h1>Buyback Yield Calculator</h1>
+      <p class="subtitle">Buyback yield, net buyback yield, and total shareholder yield.</p>
+    </header>
+    <section>
+      <label>Market cap ($m)<input id="mc" type="number" value="1000" step="any" min="0"></label>
+      <label>Share repurchases ($m)<input id="bb" type="number" value="50" step="any"></label>
+      <label>Dividends paid ($m)<input id="dv" type="number" value="20" step="any"></label>
+      <label>New shares issued ($m)<input id="is" type="number" value="10" step="any"></label>
+      <output id="out"></output>
+      <p class="disclaimer">For education only — not financial advice. Buybacks only create value when shares are undervalued.</p>
+    </section>
+    <footer>Free tool by <a href="https://github.com/shimrana00-ux">Eleanor Ridge</a> · <a href="https://github.com/shimrana00-ux/buyback-yield-calculator">Source</a> · MIT License</footer>
+  </main>
+  <script>
+    const v = id => +document.getElementById(id).value || 0;
+    function calc() {
+      const m = v('mc') || 1;
+      document.getElementById('out').innerHTML =
+        `Buyback yield: <b>${(v('bb') / m * 100).toFixed(2)}%</b><br>` +
+        `Net buyback yield: <b>${((v('bb') - v('is')) / m * 100).toFixed(2)}%</b><br>` +
+        `Total shareholder yield: <b>${((v('bb') + v('dv') - v('is')) / m * 100).toFixed(2)}%</b>`;
+    }
+    document.querySelectorAll('input').forEach(i => i.addEventListener('input', calc));
+    calc();
+  </script>
+</body>
+</html>
