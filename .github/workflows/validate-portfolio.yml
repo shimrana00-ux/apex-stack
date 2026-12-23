@@ -1,0 +1,63 @@
+name: Validate Eleanor Ridge Portfolio
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "portfolio/index.html"
+      - ".github/workflows/validate-portfolio.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "portfolio/index.html"
+      - ".github/workflows/validate-portfolio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-portfolio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate portfolio metadata and structured data
+        run: |
+          python3 - <<'PY'
+          import json
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          html = Path("portfolio/index.html").read_text(encoding="utf-8")
+          assert "Eleanor Ridge" in html, "Eleanor Ridge brand missing"
+          assert "Shimran Labs" not in html and "Shimran Alam" not in html, "Legacy brand remains"
+          assert "not 50 independently completed SaaS products" in html, "Portfolio scope disclosure missing"
+
+          class JsonLd(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.in_json = False
+                  self.parts = []
+                  self.current = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script" and dict(attrs).get("type") == "application/ld+json":
+                      self.in_json = True
+                      self.current = []
+              def handle_data(self, data):
+                  if self.in_json:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.in_json:
+                      self.parts.append("".join(self.current))
+                      self.in_json = False
+
+          parser = JsonLd()
+          parser.feed(html)
+          assert parser.parts, "JSON-LD structured data missing"
+          data = json.loads(parser.parts[0])
+          assert data.get("@type") == "CollectionPage", "Expected CollectionPage schema"
+          assert data.get("mainEntity", {}).get("numberOfItems") == 50, "Indexed item count mismatch"
+          items = data["mainEntity"].get("itemListElement", [])
+          assert len(items) == 50, f"Expected 50 indexed entries, got {len(items)}"
+          print("Portfolio branding, scope disclosure, and 50-entry JSON-LD validated.")
+          PY
