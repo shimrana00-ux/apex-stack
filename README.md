@@ -2,6 +2,8 @@
 
 **Explore the live portfolio:** https://shimrana00-ux.github.io/apex-stack/portfolio/
 
+**200 Financial Products catalog:** https://shimrana00-ux.github.io/fin/ — the full Eleanor Ridge financial-tools catalog (dividend, valuation, quant, 13F, portfolio, personal finance, bonds, options, macro, tax, real estate, crypto risk). Education only, not financial advice.
+
 Eleanor Ridge is an independent software company building a connected portfolio of browser applications across business, quantitative finance, developer tooling, productivity, games, and creative computing. The directory includes direct links to each product, with additional productivity tools available within the Productivity Apps hub.
 
 ## Product principles
