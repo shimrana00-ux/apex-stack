@@ -138,7 +138,7 @@ for (const slug of pages) {
       assert.match(await page.locator("#profit").innerText(), /90/);
       assert.match(await page.locator("#margin").innerText(), /45\.0%/);
       assert.match(await page.locator("#breakEven").innerText(), /110/);
-      assert.match(await page.locator("#totalProfit").innerText(), /180/);
+      assert.match(await page.locator("#totalProfit").innerText(), /180/);\n      assert.match(await page.locator("#marginPrice").innerText(), /200/);
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       assert.match(download.suggestedFilename(), /margin-analysis\.csv/);
     } else {
