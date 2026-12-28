@@ -19,6 +19,10 @@ Eleanor Ridge is an independent software company building a connected portfolio 
 - **Productivity:** notes, habits, files, receipts, flashcards, workflows, and session tools.
 - **Games & creative:** puzzle games, graphics, physics, audio visualization, shaders, and procedural experiments.
 
+## Featured business workflow
+
+**[Eleanor Ridge Job-to-Cash Suite](https://shimrana00-ux.github.io/apex-stack/portfolio/apps/job-to-cash-suite/)** connects lead capture, cost-plus quote creation, quote acceptance, invoice generation, payment-status tracking, customer records, and portable JSON/CSV backups. It is free and browser-local by default; it does not provide cloud sync or process payments.
+
 ## Commercial strategy and customer validation
 See [Commercial Strategy & Product-Market-Fit Operating Plan](docs/COMMERCIAL_STRATEGY.md) for the initial service-business beachhead, customer discovery plan, pilot metrics, monetization hypotheses, unit economics, and evidence gates. All current features remain free and unlocked; no revenue or product-market-fit claims are made without evidence.
 
