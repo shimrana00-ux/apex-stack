@@ -144,7 +144,7 @@ $('exportCsv').onclick=()=>{
   const csvCell=value=>{
     const raw=String(value??'');
     // Prefix spreadsheet formula initiators so exported lead data opens as text.
-    const safe=/^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(raw)?"'"+raw:raw;
+    const safe=/^[\s\u0000-\u001f]*[=+\-@]/.test(raw)?"'"+raw:raw;
     return '"'+safe.replace(/"/g,'""')+'"';
   };
   const csv=rows.map(r=>r.map(csvCell).join(',')).join('\n');
