@@ -6,7 +6,7 @@ A free, browser-local workflow for small service businesses. The product connect
 ## Workflow
 1. **Lead capture** stores customer identity, contact, job description, estimated value, follow-up date and notes.
 2. **Quote creation** starts from a lead and carries the customer/contact/job into the quote. The owner enters estimated job cost, markup, tax and deposit assumptions.
-3. **Quote review** shows cost-plus subtotal, tax, total, deposit due, remaining balance and gross margin before tax. Quotes can be marked sent, accepted or rejected.
+3. **Quote review** shows cost-plus subtotal, tax, total, deposit due, remaining balance and gross margin before tax. Each saved quote receives a reference number and can be printed or saved as a customer-ready PDF with scope, estimate, validity date and a customer-approval signature area. Quotes can be marked sent, accepted or rejected.
 4. **Invoice conversion** is available only for accepted quotes and is idempotent per quote (the same accepted quote cannot create duplicate invoices).
 5. **Collection tracking** records individual partial or full payments, dates, cumulative amount received, remaining balance and paid status. A deposit is shown as requested, not as received, until the user records an actual payment. It does not process payments or verify bank settlement.
 6. **Customer book and reporting** aggregate lead, quote and invoice counts; dashboard KPIs distinguish open pipeline, awaiting quotes, remaining receivables and cumulative payments recorded.
@@ -18,7 +18,7 @@ The local-storage key is `eleanor-ridge-jobcash-v1`. The JSON backup has `versio
 - No account, cloud sync, analytics beacon, payment processor, or external data transfer is required by this page.
 - Records remain in the current browser's local storage.
 - JSON backup/restore supports migration; invoice CSV export is available for spreadsheet workflows.
-- Invoices have a print-ready customer document with itemized subtotal, tax, total, payments recorded, remaining balance, and dated payment history. The browser print dialog can send the invoice to a physical printer or save it as a PDF.
+- Quotes and invoices have separate print-ready customer documents. Quotes include a reference number, scope, estimate breakdown, validity date and customer-approval signature area; invoices include itemized subtotal, tax, total, payments recorded, remaining balance and dated payment history. The browser print dialog can send either document to a physical printer or save it as a PDF.
 - CSV values beginning with spreadsheet formula initiators are prefixed to reduce formula-injection risk.
 - Import validates the supported version and required collection shapes, asks before replacing current records, and does not merge records.
 - Users should export backups before clearing browser data or moving devices and should avoid storing sensitive customer data on shared/public computers.
@@ -27,7 +27,7 @@ The local-storage key is `eleanor-ridge-jobcash-v1`. The JSON backup has `versio
 The app is free and unlocked. It is not a full accounting system, CRM with team sync, tax compliance product, e-signature service, bank reconciliation tool, or payment processor. Taxes are user-entered assumptions and require local professional review. Marking an invoice paid is a manual record, not proof of settlement.
 
 ## Verification
-The Playwright smoke suite covers the complete path: create lead → carry customer/job into quote → calculate markup and tax → mark sent → accept → convert to invoice → record a partial payment → record the remaining payment → update dashboard → export JSON → reload persisted state → import backup into a fresh browser context. It also participates in the repository-wide mobile overflow audit. These checks establish the tested browser behavior only; they do not establish customer demand, accounting compliance, security certification, or profitability.
+The Playwright smoke suite covers the complete path: create lead → carry customer/job into quote → calculate markup and tax → print and verify the customer quote → mark sent → accept → convert to invoice → record a partial payment → record the remaining payment → update dashboard → export JSON → reload persisted state → import backup into a fresh browser context. It also participates in the repository-wide mobile overflow audit. These checks establish the tested browser behavior only; they do not establish customer demand, accounting compliance, security certification, or profitability.
 
 ## Next commercial validation
 Run 15 structured interviews with independent service operators, then a 5–10 business concierge pilot. Measure time to first quote, quote acceptance, invoice conversion, collection time, repeat use, support burden and the cost of acquiring an active business. Do not add cloud accounts or paid tiers until repeated usage demonstrates a real need.

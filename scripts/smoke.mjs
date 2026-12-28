@@ -161,6 +161,17 @@ for (const slug of pages) {
       await page.locator("#quoteDeposit").fill("20");
       await page.locator("#quoteForm button[type='submit']").click();
       assert.match(await page.locator("#quoteList").innerText(), /\$162\.00/, "quote should include markup and tax");
+      assert.match(await page.locator("#quoteList").innerText(), /ER-QUO-1001/, "saved quote should receive a customer-facing reference number");
+      await page.evaluate(() => { window.__quotePrintCalled = false; window.print = () => { window.__quotePrintCalled = true; }; });
+      await page.locator('[data-action="quote-print"]').first().click();
+      const quotePrint = page.locator("#quotePrintSheet");
+      assert.equal(await page.evaluate(() => window.__quotePrintCalled), true, "print quote action should invoke the browser print flow");
+      assert.match(await quotePrint.textContent(), /ER-QUO-1001/, "print view should include quote number");
+      assert.match(await quotePrint.textContent(), /QA Service Co/, "print view should include customer");
+      assert.match(await quotePrint.textContent(), /\$162\.00/, "print view should show calculated quote total");
+      assert.match(await quotePrint.textContent(), /Customer approval/, "print view should include an approval section");
+      assert.match(await quotePrint.textContent(), /<img src=x onerror=alert\(1\)>/, "hostile job markup should be escaped as text");
+      assert.equal(await quotePrint.locator("img, script").count(), 0, "quote print view must not create user-controlled elements");
       await page.locator('[data-action="quote-sent"]').first().click();
       await page.locator('[data-action="quote-accept"]').first().click();
       await page.locator('[data-action="quote-invoice"]').first().click();
