@@ -147,6 +147,21 @@ for (const slug of pages) {
       assert.match(await page.locator("#formStatus").innerText(), /not sent automatically/i);
       assert.match(await page.locator("body").innerText(), /Nothing is submitted or transmitted/);
     } else if (topSlug === "job-to-cash-suite") {
+      await page.locator('[data-tab="profile"]').click();
+      await page.locator("#businessName").fill("QA & Sons Service Co");
+      await page.locator("#businessMonogram").fill("QA");
+      await page.locator("#businessTagline").fill("Reliable work, clearly quoted <img src=x onerror=alert(1)>");
+      await page.locator("#businessEmail").fill("office@qa.example.test");
+      await page.locator("#businessPhone").fill("555-010-1212");
+      await page.locator("#businessAddress").fill("12 Test Street, Albany, NY");
+      await page.locator("#businessWebsite").fill("qa.example.test");
+      await page.locator("#businessColor").fill("#2255aa");
+      await page.locator("#businessForm button[type='submit']").click();
+      assert.match(await page.locator("#businessPreview").innerText(), /QA & Sons Service Co/, "business profile preview should show the saved business name");
+      assert.equal(await page.locator("#businessPreview img").count(), 0, "business profile preview must escape user-supplied markup");
+      assert.equal(await page.locator("#businessPreview .print-mark").innerText(), "QA", "business monogram should appear in the profile preview");
+      assert.equal(await page.locator("#businessPreview .print-mark").evaluate(el => el.style.background), "rgb(34, 85, 170)", "brand accent should apply to the monogram");
+      await page.locator('[data-tab="leads"]').click();
       await page.locator("#leadName").fill("QA Service Co");
       await page.locator("#leadContact").fill("qa@example.test");
       await page.locator("#leadJob").fill("Replace water heater <img src=x onerror=alert(1)>");
@@ -167,6 +182,10 @@ for (const slug of pages) {
       const quotePrint = page.locator("#quotePrintSheet");
       assert.equal(await page.evaluate(() => window.__quotePrintCalled), true, "print quote action should invoke the browser print flow");
       assert.match(await quotePrint.textContent(), /ER-QUO-1001/, "print view should include quote number");
+      assert.match(await quotePrint.textContent(), /QA & Sons Service Co/, "quote should use the saved business identity");
+      assert.match(await quotePrint.textContent(), /office@qa\.example\.test/, "quote should include business contact details");
+      assert.match(await quotePrint.textContent(), /Reliable work, clearly quoted/, "quote should include the business tagline");
+      assert.equal(await quotePrint.locator("img, script").count(), 0, "business identity must not inject markup into the quote");
       assert.match(await quotePrint.textContent(), /QA Service Co/, "print view should include customer");
       assert.match(await quotePrint.textContent(), /\$162\.00/, "print view should show calculated quote total");
       assert.match(await quotePrint.textContent(), /Customer approval/, "print view should include an approval section");
@@ -214,6 +233,8 @@ for (const slug of pages) {
       assert.equal(await page.evaluate(() => window.__printCalled), true, "print invoice action should invoke the browser print flow");
       const printSheet = page.locator("#invoicePrintSheet");
       assert.match(await printSheet.textContent(), /ER-INV-1001/, "print view should include invoice number");
+      assert.match(await printSheet.textContent(), /QA & Sons Service Co/, "invoice should use the saved business identity");
+      assert.match(await printSheet.textContent(), /12 Test Street, Albany, NY/, "invoice should include the business address");
       assert.match(await printSheet.textContent(), /QA Service Co/, "print view should include customer");
       assert.match(await printSheet.textContent(), /Balance due: \$0\.00/, "paid invoice print view should show zero balance");
       assert.match(await printSheet.textContent(), /Payment history/, "print view should include payment history");
@@ -223,6 +244,9 @@ for (const slug of pages) {
       await backupDownload.saveAs("/tmp/job-to-cash-backup.json");
       const backup = JSON.parse(await readFile("/tmp/job-to-cash-backup.json", "utf8"));
       assert.equal(backup.version, 1);
+      assert.equal(backup.business.name, "QA & Sons Service Co", "backup should preserve the business identity");
+      assert.equal(backup.business.monogram, "QA", "backup should preserve the brand monogram");
+      assert.equal(backup.business.color, "#2255aa", "backup should preserve the brand accent");
       assert.equal(backup.leads.length, 1);
       assert.equal(backup.quotes.length, 1);
       assert.equal(backup.invoices.length, 1);
@@ -230,6 +254,9 @@ for (const slug of pages) {
       assert.equal(backup.invoices[0].amountPaid, 162);
       await page.reload({ waitUntil: "domcontentloaded" });
       assert.match(await page.locator("#invoiceList").innerText(), /QA Service Co/, "workflow records should persist after reload");
+      await page.locator('[data-tab="profile"]').click();
+      assert.equal(await page.locator("#businessName").inputValue(), "QA & Sons Service Co", "business profile should persist after reload");
+      assert.equal(await page.locator("#businessColor").inputValue(), "#2255aa", "brand color should persist after reload");
       const restorePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
       try {
         await restorePage.goto("http://127.0.0.1:4173/portfolio/apps/job-to-cash-suite/", { waitUntil: "domcontentloaded" });
@@ -237,6 +264,9 @@ for (const slug of pages) {
         await restorePage.locator("#importFile").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
         await restorePage.waitForFunction(() => document.querySelector("#customerList")?.innerText.includes("QA Service Co"), null, { timeout: 5000 });
         assert.match(await restorePage.locator("#customerList").innerText(), /QA Service Co/, "backup import should restore customer records");
+        await restorePage.locator('[data-tab="profile"]').click();
+        assert.equal(await restorePage.locator("#businessName").inputValue(), "QA & Sons Service Co", "backup import should restore the business identity");
+        assert.equal(await restorePage.locator("#businessMonogram").inputValue(), "QA", "backup import should restore the brand monogram");
       } finally { await restorePage.close(); }
     } else if (topSlug === "timestamp-notes") {
       await page.locator("#manualTime").fill("12:34");
