@@ -149,6 +149,7 @@ for (const slug of pages) {
       await page.locator('[data-action="quote-accept"]').first().click();
       await page.locator('[data-action="quote-invoice"]').first().click();
       assert.match(await page.locator("#invoiceList").innerText(), /\$162\.00/, "accepted quote should become invoice");
+      assert.equal(await page.locator('[data-action="quote-invoice"]').count(), 0, "one accepted quote must not create duplicate invoices");
       await page.locator('[data-action="invoice-paid"]').first().click();
       assert.match(await page.locator("#kpiCollected").innerText(), /162/, "paid invoice should update collected KPI");
       const [backupDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#exportBackup").click()]);
@@ -165,6 +166,7 @@ for (const slug of pages) {
         await restorePage.goto("http://127.0.0.1:4173/portfolio/apps/job-to-cash-suite/", { waitUntil: "domcontentloaded" });
         restorePage.on("dialog", dialog => dialog.accept());
         await restorePage.locator("#importFile").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+        await restorePage.waitForFunction(() => document.querySelector("#customerList")?.innerText.includes("QA Service Co"), null, { timeout: 5000 });
         assert.match(await restorePage.locator("#customerList").innerText(), /QA Service Co/, "backup import should restore customer records");
       } finally { await restorePage.close(); }
     } else if (topSlug === "timestamp-notes") {
