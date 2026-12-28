@@ -149,7 +149,7 @@ for (const slug of pages) {
     } else if (topSlug === "job-to-cash-suite") {
       await page.locator("#leadName").fill("QA Service Co");
       await page.locator("#leadContact").fill("qa@example.test");
-      await page.locator("#leadJob").fill("Replace water heater");
+      await page.locator("#leadJob").fill("Replace water heater <img src=x onerror=alert(1)>");
       await page.locator("#leadValue").fill("250");
       await page.locator("#leadForm button[type='submit']").click();
       assert.match(await page.locator("#leadList").innerText(), /QA Service Co/);
@@ -182,6 +182,15 @@ for (const slug of pages) {
       assert.match(await page.locator("#invoiceList").innerText(), /Received \$32\.40/, "partial payment should be recorded");
       assert.match(await page.locator("#invoiceList").innerText(), /Balance \$129\.60/, "partial payment should reduce the balance");
       assert.match(await page.locator("#kpiCollected").innerText(), /32/, "partial payment should update collected KPI");
+      await page.evaluate(() => { window.__printCalled = false; window.print = () => { window.__printCalled = true; }; });
+      await page.locator('[data-action="invoice-print"]').first().click();
+      const partialPrint = page.locator("#invoicePrintSheet");
+      assert.equal(await page.evaluate(() => window.__printCalled), true, "partial invoice print action should invoke the browser print flow");
+      assert.match(await partialPrint.textContent(), /Balance due: \$129\.60/, "partial invoice print view should show remaining balance");
+      assert.match(await partialPrint.textContent(), /32\.40/, "partial invoice print view should show received payment");
+      assert.equal(await partialPrint.locator("img, script").count(), 0, "print view must escape hostile customer-entered markup");
+      assert.match(await partialPrint.textContent(), /<img src=x onerror=alert\(1\)>/, "escaped markup should remain visible as text");
+
       await recordPayment("129.60");
       await page.waitForFunction(() => {
         const data = JSON.parse(localStorage.getItem("eleanor-ridge-jobcash-v1"));
@@ -189,6 +198,16 @@ for (const slug of pages) {
       });
       assert.match(await page.locator("#invoiceList .tag").innerText(), /^paid$/i, "invoice should become paid after final payment");
       assert.match(await page.locator("#kpiCollected").innerText(), /162/, "all payments should update collected KPI");
+      await page.evaluate(() => { window.__printCalled = false; window.print = () => { window.__printCalled = true; }; });
+      await page.locator('[data-action="invoice-print"]').first().click();
+      assert.equal(await page.evaluate(() => window.__printCalled), true, "print invoice action should invoke the browser print flow");
+      const printSheet = page.locator("#invoicePrintSheet");
+      assert.match(await printSheet.textContent(), /ER-INV-1001/, "print view should include invoice number");
+      assert.match(await printSheet.textContent(), /QA Service Co/, "print view should include customer");
+      assert.match(await printSheet.textContent(), /Balance due: \$0\.00/, "paid invoice print view should show zero balance");
+      assert.match(await printSheet.textContent(), /Payment history/, "print view should include payment history");
+      assert.equal(await printSheet.locator("script, img").count(), 0, "print view should render user data as escaped text");
+
       const [backupDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#exportBackup").click()]);
       await backupDownload.saveAs("/tmp/job-to-cash-backup.json");
       const backup = JSON.parse(await readFile("/tmp/job-to-cash-backup.json", "utf8"));
