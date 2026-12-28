@@ -165,8 +165,15 @@ for (const slug of pages) {
       await page.locator('[data-action="quote-invoice"]').first().click();
       assert.match(await page.locator("#invoiceList").innerText(), /\$162\.00/, "accepted quote should become invoice");
       assert.equal(await page.locator('[data-action="quote-invoice"]').count(), 0, "one accepted quote must not create duplicate invoices");
-      await page.locator('[data-action="invoice-paid"]').first().click();
-      assert.match(await page.locator("#kpiCollected").innerText(), /162/, "paid invoice should update collected KPI");
+      page.once('dialog', dialog => dialog.accept('32.40'));
+      await page.locator('[data-action="invoice-payment"]').first().click();
+      assert.match(await page.locator("#invoiceList").innerText(), /Received \\$32\\.40/, "partial payment should be recorded");
+      assert.match(await page.locator("#invoiceList").innerText(), /Balance \\$129\\.60/, "partial payment should reduce the balance");
+      assert.match(await page.locator("#kpiCollected").innerText(), /32/, "partial payment should update collected KPI");
+      page.once('dialog', dialog => dialog.accept('129.60'));
+      await page.locator('[data-action="invoice-payment"]').first().click();
+      assert.match(await page.locator("#invoiceList").innerText(), /paid/, "invoice should become paid after final payment");
+      assert.match(await page.locator("#kpiCollected").innerText(), /162/, "all payments should update collected KPI");
       const [backupDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#exportBackup").click()]);
       await backupDownload.saveAs("/tmp/job-to-cash-backup.json");
       const backup = JSON.parse(await readFile("/tmp/job-to-cash-backup.json", "utf8"));
@@ -174,6 +181,8 @@ for (const slug of pages) {
       assert.equal(backup.leads.length, 1);
       assert.equal(backup.quotes.length, 1);
       assert.equal(backup.invoices.length, 1);
+      assert.equal(backup.invoices[0].payments.length, 2, "backup must preserve each payment record");
+      assert.equal(backup.invoices[0].amountPaid, 162);
       await page.reload({ waitUntil: "domcontentloaded" });
       assert.match(await page.locator("#invoiceList").innerText(), /QA Service Co/, "workflow records should persist after reload");
       const restorePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
