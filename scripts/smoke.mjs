@@ -123,6 +123,13 @@ for (const slug of pages) {
       assert.doesNotMatch(await page.locator("#board").innerText(), /Alvarez residence/);
       await page.locator("#search").fill("");
       assert.ok((await page.locator("#stats").innerText()).length > 0, "pipeline metrics should render");
+      await page.locator("#fName").fill("=1+1");
+      await page.locator("#fContact").fill("qa@example.test");
+      await page.locator("#addForm button[type='submit']").click();
+      const [leadDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#exportCsv").click()]);
+      await leadDownload.saveAs("/tmp/lead-tracker-security.csv");
+      const leadCsv = await readFile("/tmp/lead-tracker-security.csv", "utf8");
+      assert.ok(leadCsv.includes('"\"'=1+1\"'), "CSV must neutralize spreadsheet formula initiators");
     } else if (topSlug === "timestamp-notes") {
       await page.locator("#manualTime").fill("12:34");
       await page.locator("#manualBtn").click();
