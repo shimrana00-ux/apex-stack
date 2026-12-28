@@ -129,7 +129,7 @@ for (const slug of pages) {
       const [leadDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#exportCsv").click()]);
       await leadDownload.saveAs("/tmp/lead-tracker-security.csv");
       const leadCsv = await readFile("/tmp/lead-tracker-security.csv", "utf8");
-      assert.ok(leadCsv.includes('"\"'=1+1\"'), "CSV must neutralize spreadsheet formula initiators");
+      assert.ok(leadCsv.includes("\"'=1+1\""), "CSV must neutralize spreadsheet formula initiators");
     } else if (topSlug === "timestamp-notes") {
       await page.locator("#manualTime").fill("12:34");
       await page.locator("#manualBtn").click();
