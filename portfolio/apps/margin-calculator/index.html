@@ -4,7 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 
 <meta name="theme-color" content="#0b1220">
-<meta name="description" content="Price service jobs with clear gross margin, fees, break-even and target-price scenarios. Free, local-first business pricing tool.">\n<title>Margin Calculator | Eleanor Ridge</title>
+<meta name="description" content="Price service jobs with clear gross margin, fees, break-even and target-price scenarios. Free, local-first business pricing tool.">
+<title>Margin Calculator | Eleanor Ridge</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--line:#263852;--text:#eef5ff;--muted:#9aabc2;--accent:#5ce1c2;--blue:#80aaff;--warn:#ffd17b;--bad:#ff8e8e}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#1a3450 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
@@ -64,7 +65,8 @@ footer{border-top:1px solid var(--line);padding-top:18px;margin-top:22px;color:v
 <div class="results">
 <div class="metric primaryMetric"><small>Gross profit / unit</small><strong id="profit">$32.75</strong></div>
 <div class="metric"><small>Gross margin</small><strong id="margin">43.7%</strong></div>
-<div class="metric"><small>Markup on unit cost</small><strong id="markup">77.4%</strong></div>\n<div class="metric"><small>Contribution profit / unit</small><strong id="contributionProfit">$32.75</strong></div>
+<div class="metric"><small>Markup on unit cost</small><strong id="markup">77.4%</strong></div>
+<div class="metric"><small>Contribution profit / unit</small><strong id="contributionProfit">$32.75</strong></div>
 <div class="metric"><small>Break-even price</small><strong id="breakEven">$42.25</strong></div>
 <div class="metric"><small>Total contribution profit</small><strong id="totalProfit">$32.75</strong></div>
 <div class="metric"><small>Revenue (pre-tax)</small><strong id="revenue">$75.00</strong></div>
@@ -108,6 +110,7 @@ function calc(){
 ids.forEach(id=>$(id).addEventListener('input',calc));
 $('reset').onclick=()=>{Object.assignValues?.({});$('cost').value=40;$('price').value=75;$('quantity').value=1;$('fees').value=2.25;$('tax').value=0;$('targetMargin').value=40;$('targetMarkup').value=50;$('currency').value='USD';calc();};
 $('sample').onclick=()=>{$('cost').value=85;$('price').value=150;$('quantity').value=8;$('fees').value=4.5;$('tax').value=8.25;$('targetMargin').value=45;$('targetMarkup').value=65;calc();};
-$('export').onclick=()=>{const r=calc(),rows=[['Metric','Value'],['Currency',$('currency').value],['Unit cost',r.cost],['Selling price',r.price],['Quantity',r.qty],['Fees per unit',r.fees],['Sales tax percent',r.tax],['Gross profit per unit (price less cost)',r.grossProfit],['Gross margin percent (fees excluded)',r.margin],['Markup percent on unit cost',r.markup],['Contribution profit per unit (fees deducted)',r.profit],['Contribution margin percent',r.contributionMargin],['Break-even price',r.breakEven],['Total profit',r.totalProfit],['Revenue before tax',r.revenue],['Price for target contribution margin',r.pMargin],['Price for target markup',r.pMarkup]];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='margin-analysis.csv';a.click();URL.revokeObjectURL(a.href);};
+$('export').onclick=()=>{const r=calc(),rows=[['Metric','Value'],['Currency',$('currency').value],['Unit cost',r.cost],['Selling price',r.price],['Quantity',r.qty],['Fees per unit',r.fees],['Sales tax percent',r.tax],['Gross profit per unit (price less cost)',r.grossProfit],['Gross margin percent (fees excluded)',r.margin],['Markup percent on unit cost',r.markup],['Contribution profit per unit (fees deducted)',r.profit],['Contribution margin percent',r.contributionMargin],['Break-even price',r.breakEven],['Total profit',r.totalProfit],['Revenue before tax',r.revenue],['Price for target contribution margin',r.pMargin],['Price for target markup',r.pMarkup]];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('
+');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='margin-analysis.csv';a.click();URL.revokeObjectURL(a.href);};
 $('print').onclick=()=>window.print();calc();
 </script></body></html>
