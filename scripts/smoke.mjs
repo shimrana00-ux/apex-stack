@@ -167,8 +167,8 @@ for (const slug of pages) {
       assert.equal(await page.locator('[data-action="quote-invoice"]').count(), 0, "one accepted quote must not create duplicate invoices");
       page.once('dialog', dialog => dialog.accept('32.40'));
       await page.locator('[data-action="invoice-payment"]').first().click();
-      assert.match(await page.locator("#invoiceList").innerText(), /Received \\$32\\.40/, "partial payment should be recorded");
-      assert.match(await page.locator("#invoiceList").innerText(), /Balance \\$129\\.60/, "partial payment should reduce the balance");
+      assert.match(await page.locator("#invoiceList").innerText(), /Received \$32\.40/, "partial payment should be recorded");
+      assert.match(await page.locator("#invoiceList").innerText(), /Balance \$129\.60/, "partial payment should reduce the balance");
       assert.match(await page.locator("#kpiCollected").innerText(), /32/, "partial payment should update collected KPI");
       page.once('dialog', dialog => dialog.accept('129.60'));
       await page.locator('[data-action="invoice-payment"]').first().click();
