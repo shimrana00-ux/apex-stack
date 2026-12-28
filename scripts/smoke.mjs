@@ -204,7 +204,7 @@ for (const slug of pages) {
       assert.match(await quotePrint.textContent(), /\$162\.00/, "print view should show calculated quote total");
       assert.match(await quotePrint.textContent(), /Customer approval/, "print view should include an approval section");
       assert.match(await quotePrint.textContent(), /<img src=x onerror=alert\(1\)>/, "hostile job markup should be escaped as text");
-      assert.equal(await quotePrint.locator("img, script").count(), 0, "quote print view must not create user-controlled elements");
+      assert.equal(await quotePrint.locator("img:not(.business-logo), script").count(), 0, "quote print view must not create user-controlled elements beyond the validated business logo");
       await page.locator('[data-action="quote-sent"]').first().click();
       await page.locator('[data-action="quote-accept"]').first().click();
       await page.locator('[data-action="quote-invoice"]').first().click();
@@ -274,6 +274,10 @@ for (const slug of pages) {
       assert.equal(await page.locator("#businessName").inputValue(), "QA & Sons Service Co", "business profile should persist after reload");
       assert.equal(await page.locator("#businessColor").inputValue(), "#2255aa", "brand color should persist after reload");
       assert.equal(await page.locator("#businessPreview img.business-logo-preview").count(), 1, "business logo should persist after reload");
+      await page.locator("#businessLogoRemove").click();
+      assert.equal(await page.locator("#businessPreview img.business-logo-preview").count(), 0, "remove logo should clear the profile preview");
+      assert.equal(await page.locator("#businessLogoRemove").isDisabled(), true, "remove action should disable when no logo is saved");
+      assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("eleanor-ridge-jobcash-v1"))).business.logoDataUrl, "", "removing the logo should persist locally");
       const restorePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
       try {
         await restorePage.goto("http://127.0.0.1:4173/portfolio/apps/job-to-cash-suite/", { waitUntil: "domcontentloaded" });
