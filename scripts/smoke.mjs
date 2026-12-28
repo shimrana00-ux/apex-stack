@@ -130,6 +130,45 @@ for (const slug of pages) {
       await leadDownload.saveAs("/tmp/lead-tracker-security.csv");
       const leadCsv = await readFile("/tmp/lead-tracker-security.csv", "utf8");
       assert.ok(leadCsv.includes("\"'=1+1\""), "CSV must neutralize spreadsheet formula initiators");
+    } else if (topSlug === "job-to-cash-suite") {
+      await page.locator("#leadName").fill("QA Service Co");
+      await page.locator("#leadContact").fill("qa@example.test");
+      await page.locator("#leadJob").fill("Replace water heater");
+      await page.locator("#leadValue").fill("250");
+      await page.locator("#leadForm button[type='submit']").click();
+      assert.match(await page.locator("#leadList").innerText(), /QA Service Co/);
+      await page.locator('[data-action="quote-from-lead"]').first().click();
+      assert.equal(await page.locator("#quoteCustomer").inputValue(), "QA Service Co", "lead details must carry into quote");
+      await page.locator("#quoteCost").fill("100");
+      await page.locator("#quoteMarkup").fill("50");
+      await page.locator("#quoteTax").fill("8");
+      await page.locator("#quoteDeposit").fill("20");
+      await page.locator("#quoteForm button[type='submit']").click();
+      assert.match(await page.locator("#quoteList").innerText(), /\$162\.00/, "quote should include markup and tax");
+      await page.locator('[data-action="quote-sent"]').first().click();
+      await page.locator('[data-action="quote-accept"]').first().click();
+      await page.locator('[data-action="quote-invoice"]').first().click();
+      assert.match(await page.locator("#invoiceList").innerText(), /\$162\.00/, "accepted quote should become invoice");
+      assert.equal(await page.locator('[data-action="quote-invoice"]').count(), 0, "one accepted quote must not create duplicate invoices");
+      await page.locator('[data-action="invoice-paid"]').first().click();
+      assert.match(await page.locator("#kpiCollected").innerText(), /162/, "paid invoice should update collected KPI");
+      const [backupDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#exportBackup").click()]);
+      await backupDownload.saveAs("/tmp/job-to-cash-backup.json");
+      const backup = JSON.parse(await readFile("/tmp/job-to-cash-backup.json", "utf8"));
+      assert.equal(backup.version, 1);
+      assert.equal(backup.leads.length, 1);
+      assert.equal(backup.quotes.length, 1);
+      assert.equal(backup.invoices.length, 1);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      assert.match(await page.locator("#invoiceList").innerText(), /QA Service Co/, "workflow records should persist after reload");
+      const restorePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      try {
+        await restorePage.goto("http://127.0.0.1:4173/portfolio/apps/job-to-cash-suite/", { waitUntil: "domcontentloaded" });
+        restorePage.on("dialog", dialog => dialog.accept());
+        await restorePage.locator("#importFile").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+        await restorePage.waitForFunction(() => document.querySelector("#customerList")?.innerText.includes("QA Service Co"), null, { timeout: 5000 });
+        assert.match(await restorePage.locator("#customerList").innerText(), /QA Service Co/, "backup import should restore customer records");
+      } finally { await restorePage.close(); }
     } else if (topSlug === "timestamp-notes") {
       await page.locator("#manualTime").fill("12:34");
       await page.locator("#manualBtn").click();
