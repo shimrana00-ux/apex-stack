@@ -186,7 +186,7 @@ for (const slug of pages) {
       await page.locator('[data-action="invoice-print"]').first().click();
       const partialPrint = page.locator("#invoicePrintSheet");
       assert.equal(await page.evaluate(() => window.__printCalled), true, "partial invoice print action should invoke the browser print flow");
-      assert.match(await partialPrint.textContent(), /Balance due: \\$129\.60/, "partial invoice print view should show remaining balance");
+      assert.match(await partialPrint.textContent(), /Balance due: \$129\.60/, "partial invoice print view should show remaining balance");
       assert.match(await partialPrint.textContent(), /32\.40/, "partial invoice print view should show received payment");
       assert.equal(await partialPrint.locator("img, script").count(), 0, "print view must escape hostile customer-entered markup");
       assert.match(await partialPrint.textContent(), /<img src=x onerror=alert\(1\)>/, "escaped markup should remain visible as text");
