@@ -16,7 +16,7 @@ async function collect(dir, prefix = "") {
   return found;
 }
 const pages = await collect(root);
-assert.equal(pages.length, 67, `Expected 67 standalone app pages, found ${pages.length}`);
+assert.equal(pages.length, 72, `Expected 72 standalone app pages, found ${pages.length}`);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const pass = (name, detail = "") => console.log(`PASS ${name}${detail ? ": " + detail : ""}`);
@@ -241,6 +241,14 @@ for (const slug of pages) {
       assert.match(await page.locator("#rows").innerText(), /QA Company/, "application should persist after reload");
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       assert.match(download.suggestedFilename(), /applytrack-applications\.csv/);
+    } else if (["statistical-arbitrage-sandbox","cointegration-workbench","momentum-research-engine","volatility-forecast-lab","walk-forward-backtester"].includes(topSlug)) {
+      await page.locator("#run").click();
+      assert.doesNotMatch(await page.locator("#primary").innerText(), /^—$/, "demo calculation should produce a metric");
+      assert.doesNotMatch(await page.locator("#secondary").innerText(), /Input error/, "demo CSV should validate");
+      assert.ok((await page.locator("#preview").innerHTML()).length > 100, "data preview table should render");
+      await page.locator("#file").setInputFiles({name:"qa.csv",mimeType:"text/csv",buffer:Buffer.from("bad,headers\\n1,2")});
+      await page.locator("#run").click();
+      assert.match(await page.locator("#primary").innerText(), /Input error/, "invalid schema should show a validation error");
     } else if (["insider-cluster-intelligence","13f-amendment-forensics","supply-chain-revenue-attribution","short-interest-squeeze-monitor","cross-fund-capital-flow-momentum"].includes(topSlug)) {
       await page.locator("#run").click();
       assert.doesNotMatch(await page.locator("#primary").innerText(), /^—$/, "demo calculation should produce a metric");

@@ -133,41 +133,41 @@
       "id": "016-statistical-arbitrage-sandbox",
       "name": "Statistical Arbitrage Sandbox",
       "category": "Quantitative Research",
-      "description": "Research pairs and mean-reversion hypotheses with out-of-sample tests.",
-      "status": "Planned",
-      "path": null
+      "description": "Explore normalized price-spread mean reversion with rolling z-scores, entry/exit bands and transparent holding-period summaries.",
+      "status": "Live",
+      "path": "statistical-arbitrage-sandbox"
     },
     {
       "id": "017-cointegration-workbench",
       "name": "Cointegration Workbench",
       "category": "Quantitative Research",
-      "description": "Test spread stationarity and hedge-ratio stability.",
-      "status": "Planned",
-      "path": null
+      "description": "Measure pair spread behavior using supplied hedge ratios and rolling residual diagnostics, with a clear boundary between screening and formal inference.",
+      "status": "Live",
+      "path": "cointegration-workbench"
     },
     {
       "id": "018-momentum-research-engine",
       "name": "Momentum Research Engine",
       "category": "Quantitative Research",
-      "description": "Compare time-series and cross-sectional momentum signals.",
-      "status": "Planned",
-      "path": null
+      "description": "Calculate time-series and cross-sectional return momentum from dated price observations with explicit lookback and observation coverage.",
+      "status": "Live",
+      "path": "momentum-research-engine"
     },
     {
       "id": "019-volatility-forecast-lab",
       "name": "Volatility Forecast Lab",
       "category": "Quantitative Research",
-      "description": "Compare realized-volatility estimators and forecasts.",
-      "status": "Planned",
-      "path": null
+      "description": "Compare realized volatility estimates from dated returns and transparent rolling windows; distinguish historical volatility from forecast performance.",
+      "status": "Live",
+      "path": "volatility-forecast-lab"
     },
     {
       "id": "020-walk-forward-backtester",
       "name": "Walk-Forward Backtester",
       "category": "Quantitative Research",
-      "description": "Run time-ordered research with explicit training and test windows.",
-      "status": "Planned",
-      "path": null
+      "description": "Evaluate a simple signal with chronological train/test partitions, no random shuffling, and transparent out-of-sample performance summaries.",
+      "status": "Live",
+      "path": "walk-forward-backtester"
     },
     {
       "id": "021-portfolio-optimizer",
