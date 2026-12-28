@@ -195,7 +195,7 @@ for (const slug of pages) {
       const printSheet = page.locator("#invoicePrintSheet");
       assert.match(await printSheet.innerText(), /ER-INV-1001/, "print view should include invoice number");
       assert.match(await printSheet.innerText(), /QA Service Co/, "print view should include customer");
-      assert.match(await printSheet.innerText(), /Balance due: \\$0\.00/, "paid invoice print view should show zero balance");
+      assert.match(await printSheet.innerText(), /Balance due: \$0\.00/, "paid invoice print view should show zero balance");
       assert.match(await printSheet.innerText(), /Payment history/, "print view should include payment history");
       assert.equal(await printSheet.locator("script, img").count(), 0, "print view should render user data as escaped text");
 
