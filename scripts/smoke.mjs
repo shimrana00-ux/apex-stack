@@ -170,8 +170,8 @@ for (const slug of pages) {
       assert.match(await page.locator("#businessPreview img").getAttribute("src"), /^data:image\\/png;base64,/, "processed logo should be stored as a sanitized PNG data URL");
       assert.equal(await page.locator("#businessLogoRemove").isDisabled(), false, "saved logo should expose the remove action");
       assert.match(await page.locator("#businessPreview").innerText(), /QA & Sons Service Co/, "business profile preview should show the saved business name");
-      assert.equal(await page.locator("#businessPreview img").count(), 0, "business profile preview must escape user-supplied markup");
-      assert.equal(await page.locator("#businessPreview .print-mark").innerText(), "QA", "business monogram should appear in the profile preview");
+      assert.equal(await page.locator("#businessPreview img:not(.business-logo-preview)").count(), 0, "business profile preview must not create user-controlled images");
+      assert.equal(await page.locator("#businessPreview .print-mark").count(), 0, "uploaded logo should replace the fallback monogram in the profile preview");
       assert.equal(await page.locator("#businessPreview .print-mark").evaluate(el => el.style.background), "rgb(34, 85, 170)", "brand accent should apply to the monogram");
       await page.locator('[data-tab="leads"]').click();
       await page.locator("#leadName").fill("QA Service Co");
@@ -277,6 +277,8 @@ for (const slug of pages) {
       await page.locator("#businessLogoRemove").click();
       assert.equal(await page.locator("#businessPreview img.business-logo-preview").count(), 0, "remove logo should clear the profile preview");
       assert.equal(await page.locator("#businessLogoRemove").isDisabled(), true, "remove action should disable when no logo is saved");
+      assert.equal(await page.locator("#businessPreview .print-mark").innerText(), "QA", "fallback monogram should return after logo removal");
+      assert.equal(await page.locator("#businessPreview .print-mark").evaluate(el => el.style.background), "rgb(34, 85, 170)", "fallback monogram should retain the selected brand accent");
       assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("eleanor-ridge-jobcash-v1"))).business.logoDataUrl, "", "removing the logo should persist locally");
       const restorePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
       try {
