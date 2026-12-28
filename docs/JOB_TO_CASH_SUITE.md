@@ -18,6 +18,7 @@ The local-storage key is `eleanor-ridge-jobcash-v1`. The JSON backup has `versio
 - No account, cloud sync, analytics beacon, payment processor, or external data transfer is required by this page.
 - Records remain in the current browser's local storage.
 - JSON backup/restore supports migration; invoice CSV export is available for spreadsheet workflows.
+- Invoices have a print-ready customer document with itemized subtotal, tax, total, payments recorded, remaining balance, and dated payment history. The browser print dialog can send the invoice to a physical printer or save it as a PDF.
 - CSV values beginning with spreadsheet formula initiators are prefixed to reduce formula-injection risk.
 - Import validates the supported version and required collection shapes, asks before replacing current records, and does not merge records.
 - Users should export backups before clearing browser data or moving devices and should avoid storing sensitive customer data on shared/public computers.
