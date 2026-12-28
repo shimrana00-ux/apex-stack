@@ -141,7 +141,13 @@ $('onlyOverdue').addEventListener('change',render);
 $('exportCsv').onclick=()=>{
   const rows=[['Name','Contact','Job','Value','Stage','Follow-up'],
     ...leads.map(l=>[l.name,l.contact,l.job,l.value,l.stage,l.followUp])];
-  const csv=rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const csvCell=value=>{
+    const raw=String(value??'');
+    // Prefix spreadsheet formula initiators so exported lead data opens as text.
+    const safe=/^[\s\u0000-\u001f]*[=+\-@]/.test(raw)?"'"+raw:raw;
+    return '"'+safe.replace(/"/g,'""')+'"';
+  };
+  const csv=rows.map(r=>r.map(csvCell).join(',')).join('\n');
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   a.download='leads.csv'; a.click(); URL.revokeObjectURL(a.href);

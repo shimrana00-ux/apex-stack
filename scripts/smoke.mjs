@@ -123,6 +123,13 @@ for (const slug of pages) {
       assert.doesNotMatch(await page.locator("#board").innerText(), /Alvarez residence/);
       await page.locator("#search").fill("");
       assert.ok((await page.locator("#stats").innerText()).length > 0, "pipeline metrics should render");
+      await page.locator("#fName").fill("=1+1");
+      await page.locator("#fContact").fill("qa@example.test");
+      await page.locator("#addForm button[type='submit']").click();
+      const [leadDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#exportCsv").click()]);
+      await leadDownload.saveAs("/tmp/lead-tracker-security.csv");
+      const leadCsv = await readFile("/tmp/lead-tracker-security.csv", "utf8");
+      assert.ok(leadCsv.includes("\"'=1+1\""), "CSV must neutralize spreadsheet formula initiators");
     } else if (topSlug === "timestamp-notes") {
       await page.locator("#manualTime").fill("12:34");
       await page.locator("#manualBtn").click();
@@ -135,10 +142,13 @@ for (const slug of pages) {
       await page.locator("#price").fill("200");
       await page.locator("#fees").fill("10");
       await page.locator("#quantity").fill("2");
-      assert.match(await page.locator("#profit").innerText(), /90/);
-      assert.match(await page.locator("#margin").innerText(), /45\.0%/);
+      assert.match(await page.locator("#profit").innerText(), /100/);
+      assert.match(await page.locator("#margin").innerText(), /50\.0%/);
+      assert.match(await page.locator("#markup").innerText(), /100\.0%/);
+      assert.match(await page.locator("#contributionProfit").innerText(), /90/);
       assert.match(await page.locator("#breakEven").innerText(), /110/);
       assert.match(await page.locator("#totalProfit").innerText(), /180/);
+      assert.match(await page.locator("#marginPrice").innerText(), /183\.33/);
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       assert.match(download.suggestedFilename(), /margin-analysis\.csv/);
     } else {
@@ -177,12 +187,37 @@ for (const slug of pages.filter(x => !x.includes("/"))) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     await page.goto(`http://127.0.0.1:4173/portfolio/apps/${encodeURIComponent(slug)}/`, { waitUntil: "domcontentloaded" });
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    if (overflow > 24) fail(`${slug} mobile layout`, `horizontal overflow is ${overflow}px`);
+    const audit = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const offenders = [...document.querySelectorAll('body *')].map(el => {
+        const rect = el.getBoundingClientRect();
+        return { tag: el.tagName.toLowerCase(), id: el.id, className: typeof el.className === 'string' ? el.className : '', right: Math.round(rect.right), width: Math.round(rect.width) };
+      }).filter(x => x.right > width + 1).sort((a,b) => b.right-a.right).slice(0,6);
+      return { overflow: document.documentElement.scrollWidth - width, offenders };
+    });
+    if (audit.overflow > 24) fail(slug + ' mobile layout', 'horizontal overflow is ' + audit.overflow + 'px; offenders: ' + JSON.stringify(audit.offenders));
   } catch (e) { fail(`${slug} mobile layout`, e); }
   finally { await page.close(); }
 }
 
+// Margin Calculator small-screen regression checks at narrow and standard phone widths.
+for (const width of [320, 430]) {
+  const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    await page.goto('http://127.0.0.1:4173/portfolio/apps/margin-calculator/', { waitUntil: 'domcontentloaded' });
+    const audit = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      results: document.querySelector('#results')?.getBoundingClientRect().width ?? 0
+    }));
+    assert.ok(audit.overflow <= 1, 'Margin Calculator must not horizontally overflow at ' + width + 'px; got ' + audit.overflow + 'px');
+    await page.locator('#cost').fill('100');
+    await page.locator('#price').fill('200');
+    await page.locator('#fees').fill('10');
+    assert.match(await page.locator('#contributionProfit').innerText(), /90/);
+    pass('margin-calculator ' + width + 'px mobile', 'no horizontal overflow; contribution calculation works');
+  } catch (e) { fail('margin-calculator ' + width + 'px mobile', e); }
+  finally { await page.close(); }
+}
 await browser.close();
 console.log(`Advanced browser QA: ${pages.length - failures.filter(x => !x.name.includes("mobile layout")).length}/${pages.length} app interactions passed; ${failures.length} total failures`);
 if (failures.length) {
