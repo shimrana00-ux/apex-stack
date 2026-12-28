@@ -19,7 +19,10 @@ Eleanor Ridge is an independent software company building a connected portfolio 
 - **Productivity:** notes, habits, files, receipts, flashcards, workflows, and session tools.
 - **Games & creative:** puzzle games, graphics, physics, audio visualization, shaders, and procedural experiments.
 
-## Commercial strategy and customer validation\nSee [Commercial Strategy & Product-Market-Fit Operating Plan](docs/COMMERCIAL_STRATEGY.md) for the initial service-business beachhead, customer discovery plan, pilot metrics, monetization hypotheses, unit economics, and evidence gates. All current features remain free and unlocked; no revenue or product-market-fit claims are made without evidence.\n\n## Engineering and research standards
+## Commercial strategy and customer validation
+See [Commercial Strategy & Product-Market-Fit Operating Plan](docs/COMMERCIAL_STRATEGY.md) for the initial service-business beachhead, customer discovery plan, pilot metrics, monetization hypotheses, unit economics, and evidence gates. All current features remain free and unlocked; no revenue or product-market-fit claims are made without evidence.
+
+## Engineering and research standards
 See [Quantitative Research Standards](docs/QUANT_RESEARCH_STANDARDS.md), [SaaS Architecture](docs/SAAS_ARCHITECTURE.md), and [Release Quality Gates](docs/RELEASE_GATES.md).
 
 ## Build and test
