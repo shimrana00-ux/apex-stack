@@ -144,11 +144,11 @@ for (const slug of pages) {
       await page.locator("#quoteTax").fill("8");
       await page.locator("#quoteDeposit").fill("20");
       await page.locator("#quoteForm button[type='submit']").click();
-      assert.match(await page.locator("#quoteList").innerText(), /\\$162\\.00/, "quote should include markup and tax");
+      assert.match(await page.locator("#quoteList").innerText(), /\$162\.00/, "quote should include markup and tax");
       await page.locator('[data-action="quote-sent"]').first().click();
       await page.locator('[data-action="quote-accept"]').first().click();
       await page.locator('[data-action="quote-invoice"]').first().click();
-      assert.match(await page.locator("#invoiceList").innerText(), /\\$162\\.00/, "accepted quote should become invoice");
+      assert.match(await page.locator("#invoiceList").innerText(), /\$162\.00/, "accepted quote should become invoice");
       await page.locator('[data-action="invoice-paid"]').first().click();
       assert.match(await page.locator("#kpiCollected").innerText(), /162/, "paid invoice should update collected KPI");
       const [backupDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#exportBackup").click()]);
