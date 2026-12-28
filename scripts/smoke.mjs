@@ -158,13 +158,13 @@ for (const slug of pages) {
       await page.locator("#businessColor").fill("#2255aa");
       await page.locator("#businessForm button[type='submit']").click();
       const invalidLogoDialog = page.waitForEvent("dialog");
-      await page.locator("#businessLogoFile").setInputFiles({name:"not-a-logo.svg",mimeType:"image/svg+xml",buffer:Buffer.from("<svg onload='alert(1)'></svg>")});
+      await page.locator("#businessLogoFile").evaluate((input,file)=>{const bytes=Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0));const transfer=new DataTransfer();transfer.items.add(new File([bytes],file.name,{type:file.type}));input.files=transfer.files;input.dispatchEvent(new Event("change",{bubbles:true}));},{name:"not-a-logo.svg",type:"image/svg+xml",base64:Buffer.from("not-an-image").toString("base64")});
       const invalidLogoAlert = await invalidLogoDialog;
       assert.match(invalidLogoAlert.message(), /PNG, JPG or WebP/, "unsupported SVG uploads should be rejected");
       await invalidLogoAlert.accept();
       assert.equal(await page.locator("#businessPreview img").count(), 0, "rejected SVG must not enter the profile");
       const logoPng = await page.screenshot({type:"png"});
-      await page.locator("#businessLogoFile").setInputFiles({name:"qa-business-logo.png",mimeType:"image/png",buffer:logoPng});
+      await page.locator("#businessLogoFile").evaluate((input,file)=>{const bytes=Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0));const transfer=new DataTransfer();transfer.items.add(new File([bytes],file.name,{type:file.type}));input.files=transfer.files;input.dispatchEvent(new Event("change",{bubbles:true}));},{name:"qa-business-logo.png",type:"image/png",base64:logoPng.toString("base64")});
       await page.waitForFunction(() => document.querySelector("#businessLogoStatus")?.textContent.includes("optimized and saved"));
       assert.equal(await page.locator("#businessPreview img.business-logo-preview").count(), 1, "valid PNG should render in the business profile preview");
       assert.match(await page.locator("#businessPreview img").getAttribute("src"), /^data:image\/png;base64,/, "processed logo should be stored as a sanitized PNG data URL");
