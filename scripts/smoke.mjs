@@ -189,6 +189,16 @@ for (const slug of pages) {
       });
       assert.match(await page.locator("#invoiceList .tag").innerText(), /^paid$/i, "invoice should become paid after final payment");
       assert.match(await page.locator("#kpiCollected").innerText(), /162/, "all payments should update collected KPI");
+      await page.evaluate(() => { window.__printCalled = false; window.print = () => { window.__printCalled = true; }; });
+      await page.locator('[data-action="invoice-print"]').first().click();
+      assert.equal(await page.evaluate(() => window.__printCalled), true, "print invoice action should invoke the browser print flow");
+      const printSheet = page.locator("#invoicePrintSheet");
+      assert.match(await printSheet.innerText(), /ER-INV-1001/, "print view should include invoice number");
+      assert.match(await printSheet.innerText(), /QA Service Co/, "print view should include customer");
+      assert.match(await printSheet.innerText(), /Balance due: \\$0\.00/, "paid invoice print view should show zero balance");
+      assert.match(await printSheet.innerText(), /Payment history/, "print view should include payment history");
+      assert.equal(await printSheet.locator("script, img").count(), 0, "print view should render user data as escaped text");
+
       const [backupDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#exportBackup").click()]);
       await backupDownload.saveAs("/tmp/job-to-cash-backup.json");
       const backup = JSON.parse(await readFile("/tmp/job-to-cash-backup.json", "utf8"));
