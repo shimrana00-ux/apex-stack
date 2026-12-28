@@ -172,7 +172,6 @@ for (const slug of pages) {
       assert.match(await page.locator("#businessPreview").innerText(), /QA & Sons Service Co/, "business profile preview should show the saved business name");
       assert.equal(await page.locator("#businessPreview img:not(.business-logo-preview)").count(), 0, "business profile preview must not create user-controlled images");
       assert.equal(await page.locator("#businessPreview .print-mark").count(), 0, "uploaded logo should replace the fallback monogram in the profile preview");
-      assert.equal(await page.locator("#businessPreview .print-mark").evaluate(el => el.style.background), "rgb(34, 85, 170)", "brand accent should apply to the monogram");
       await page.locator('[data-tab="leads"]').click();
       await page.locator("#leadName").fill("QA Service Co");
       await page.locator("#leadContact").fill("qa@example.test");
