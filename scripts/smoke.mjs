@@ -130,6 +130,21 @@ for (const slug of pages) {
       await leadDownload.saveAs("/tmp/lead-tracker-security.csv");
       const leadCsv = await readFile("/tmp/lead-tracker-security.csv", "utf8");
       assert.ok(leadCsv.includes("\"'=1+1\""), "CSV must neutralize spreadsheet formula initiators");
+    } else if (topSlug === "job-to-cash-pilot") {
+      await page.locator("#cost").fill("420");
+      await page.locator("#markup").fill("45");
+      await page.locator("#tax").fill("8");
+      await page.locator("#deposit").fill("25");
+      assert.equal(await page.locator("#subtotal").innerText(), "$609.00");
+      assert.equal(await page.locator("#total").innerText(), "$657.72");
+      assert.equal(await page.locator("#profit").innerText(), "$189.00");
+      assert.equal(await page.locator("#depositDue").innerText(), "$164.43");
+      await page.locator("#trade").fill("QA plumbing business");
+      await page.locator("#process").fill("Spreadsheet and paper");
+      const [pilotDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#pilotForm button[type='submit']").click()]);
+      assert.equal(pilotDownload.suggestedFilename(), "eleanor-ridge-pilot-introduction.txt");
+      assert.match(await page.locator("#formStatus").innerText(), /not sent automatically/i);
+      assert.match(await page.locator("body").innerText(), /Nothing is submitted or transmitted/);
     } else if (topSlug === "job-to-cash-suite") {
       await page.locator("#leadName").fill("QA Service Co");
       await page.locator("#leadContact").fill("qa@example.test");
