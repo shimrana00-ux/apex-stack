@@ -157,6 +157,18 @@ for (const slug of pages) {
       await page.locator("#businessWebsite").fill("qa.example.test");
       await page.locator("#businessColor").fill("#2255aa");
       await page.locator("#businessForm button[type='submit']").click();
+      const invalidLogoDialog = page.waitForEvent("dialog");
+      await page.locator("#businessLogoFile").setInputFiles({name:"not-a-logo.svg",mimeType:"image/svg+xml",buffer:Buffer.from("<svg onload='alert(1)'></svg>")});
+      const invalidLogoAlert = await invalidLogoDialog;
+      assert.match(invalidLogoAlert.message(), /PNG, JPG or WebP/, "unsupported SVG uploads should be rejected");
+      await invalidLogoAlert.accept();
+      assert.equal(await page.locator("#businessPreview img").count(), 0, "rejected SVG must not enter the profile");
+      const logoPng = await page.screenshot({type:"png"});
+      await page.locator("#businessLogoFile").setInputFiles({name:"qa-business-logo.png",mimeType:"image/png",buffer:logoPng});
+      await page.waitForFunction(() => document.querySelector("#businessLogoStatus")?.textContent.includes("optimized and saved"));
+      assert.equal(await page.locator("#businessPreview img.business-logo-preview").count(), 1, "valid PNG should render in the business profile preview");
+      assert.match(await page.locator("#businessPreview img").getAttribute("src"), /^data:image\\/png;base64,/, "processed logo should be stored as a sanitized PNG data URL");
+      assert.equal(await page.locator("#businessLogoRemove").isDisabled(), false, "saved logo should expose the remove action");
       assert.match(await page.locator("#businessPreview").innerText(), /QA & Sons Service Co/, "business profile preview should show the saved business name");
       assert.equal(await page.locator("#businessPreview img").count(), 0, "business profile preview must escape user-supplied markup");
       assert.equal(await page.locator("#businessPreview .print-mark").innerText(), "QA", "business monogram should appear in the profile preview");
@@ -185,7 +197,9 @@ for (const slug of pages) {
       assert.match(await quotePrint.textContent(), /QA & Sons Service Co/, "quote should use the saved business identity");
       assert.match(await quotePrint.textContent(), /office@qa\.example\.test/, "quote should include business contact details");
       assert.match(await quotePrint.textContent(), /Reliable work, clearly quoted/, "quote should include the business tagline");
-      assert.equal(await quotePrint.locator("img, script").count(), 0, "business identity must not inject markup into the quote");
+      assert.equal(await quotePrint.locator("script").count(), 0, "business identity must not inject scripts into the quote");
+      assert.equal(await quotePrint.locator("img.business-logo").count(), 1, "printable quote should include the uploaded business logo");
+      assert.match(await quotePrint.locator("img.business-logo").getAttribute("src"), /^data:image\\/png;base64,/, "quote logo should be a sanitized PNG data URL");
       assert.match(await quotePrint.textContent(), /QA Service Co/, "print view should include customer");
       assert.match(await quotePrint.textContent(), /\$162\.00/, "print view should show calculated quote total");
       assert.match(await quotePrint.textContent(), /Customer approval/, "print view should include an approval section");
@@ -218,7 +232,8 @@ for (const slug of pages) {
       assert.equal(await page.evaluate(() => window.__printCalled), true, "partial invoice print action should invoke the browser print flow");
       assert.match(await partialPrint.textContent(), /Balance due: \$129\.60/, "partial invoice print view should show remaining balance");
       assert.match(await partialPrint.textContent(), /32\.40/, "partial invoice print view should show received payment");
-      assert.equal(await partialPrint.locator("img, script").count(), 0, "print view must escape hostile customer-entered markup");
+      assert.equal(await partialPrint.locator("script").count(), 0, "invoice must not contain injected scripts");
+      assert.equal(await partialPrint.locator("img.business-logo").count(), 1, "printable invoice should include the uploaded business logo");
       assert.match(await partialPrint.textContent(), /<img src=x onerror=alert\(1\)>/, "escaped markup should remain visible as text");
 
       await recordPayment("129.60");
@@ -247,6 +262,7 @@ for (const slug of pages) {
       assert.equal(backup.business.name, "QA & Sons Service Co", "backup should preserve the business identity");
       assert.equal(backup.business.monogram, "QA", "backup should preserve the brand monogram");
       assert.equal(backup.business.color, "#2255aa", "backup should preserve the brand accent");
+      assert.match(backup.business.logoDataUrl, /^data:image\\/png;base64,/, "backup should preserve the uploaded logo");
       assert.equal(backup.leads.length, 1);
       assert.equal(backup.quotes.length, 1);
       assert.equal(backup.invoices.length, 1);
@@ -257,6 +273,7 @@ for (const slug of pages) {
       await page.locator('[data-tab="profile"]').click();
       assert.equal(await page.locator("#businessName").inputValue(), "QA & Sons Service Co", "business profile should persist after reload");
       assert.equal(await page.locator("#businessColor").inputValue(), "#2255aa", "brand color should persist after reload");
+      assert.equal(await page.locator("#businessPreview img.business-logo-preview").count(), 1, "business logo should persist after reload");
       const restorePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
       try {
         await restorePage.goto("http://127.0.0.1:4173/portfolio/apps/job-to-cash-suite/", { waitUntil: "domcontentloaded" });
@@ -267,6 +284,7 @@ for (const slug of pages) {
         await restorePage.locator('[data-tab="profile"]').click();
         assert.equal(await restorePage.locator("#businessName").inputValue(), "QA & Sons Service Co", "backup import should restore the business identity");
         assert.equal(await restorePage.locator("#businessMonogram").inputValue(), "QA", "backup import should restore the brand monogram");
+        assert.equal(await restorePage.locator("#businessPreview img.business-logo-preview").count(), 1, "backup import should restore the business logo");
       } finally { await restorePage.close(); }
     } else if (topSlug === "timestamp-notes") {
       await page.locator("#manualTime").fill("12:34");
