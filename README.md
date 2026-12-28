@@ -43,3 +43,11 @@ The repository uses GitHub Actions to validate app entry points, directory cover
 The repository also contains APEX STACK, a precision tower-stacking game. Play: https://shimrana00-ux.github.io/apex-stack/
 
 MIT License.
+
+
+## Job-to-Cash Suite pilot
+- Product: https://shimrana00-ux.github.io/apex-stack/portfolio/apps/job-to-cash-suite/
+- Pilot overview and interactive quote example: https://shimrana00-ux.github.io/apex-stack/portfolio/apps/job-to-cash-pilot/
+- Discovery interview guide, pilot metrics and consent checklist: [docs/JOB_TO_CASH_PILOT.md](docs/JOB_TO_CASH_PILOT.md)
+
+The pilot introduction form creates a local text file only; it does not submit or transmit participant information. No interviews, pilot participants, testimonials or commercial outcomes are claimed until they actually occur.
