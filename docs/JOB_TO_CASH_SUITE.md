@@ -8,11 +8,11 @@ A free, browser-local workflow for small service businesses. The product connect
 2. **Quote creation** starts from a lead and carries the customer/contact/job into the quote. The owner enters estimated job cost, markup, tax and deposit assumptions.
 3. **Quote review** shows cost-plus subtotal, tax, total, deposit due, remaining balance and gross margin before tax. Quotes can be marked sent, accepted or rejected.
 4. **Invoice conversion** is available only for accepted quotes and is idempotent per quote (the same accepted quote cannot create duplicate invoices).
-5. **Collection tracking** records unpaid/paid status and payment date. It does not process payments or verify bank settlement.
-6. **Customer book and reporting** aggregate lead, quote and invoice counts; dashboard KPIs distinguish open pipeline, awaiting quotes, outstanding balances and invoices manually marked paid.
+5. **Collection tracking** records individual partial or full payments, dates, cumulative amount received, remaining balance and paid status. A deposit is shown as requested, not as received, until the user records an actual payment. It does not process payments or verify bank settlement.
+6. **Customer book and reporting** aggregate lead, quote and invoice counts; dashboard KPIs distinguish open pipeline, awaiting quotes, remaining receivables and cumulative payments recorded.
 
 ## Data model
-The local-storage key is `eleanor-ridge-jobcash-v1`. The JSON backup has `version: 1` and four record collections: `customers`, `leads`, `quotes`, and `invoices`. Foreign-key-style IDs connect records across stages. Customer identity is reused by matching a supplied contact value or normalized name. The browser-local database is scoped to the browser profile and origin; it is not shared across devices.
+The local-storage key is `eleanor-ridge-jobcash-v1`. The JSON backup has `version: 1` and four record collections: `customers`, `leads`, `quotes`, and `invoices`. Invoice records include `amountPaid`, `balance`, and a `payments` array containing each recorded amount and date. Older version-1 invoice records are normalized on load so existing paid/unpaid records remain readable. Foreign-key-style IDs connect records across stages. Customer identity is reused by matching a supplied contact value or normalized name. The browser-local database is scoped to the browser profile and origin; it is not shared across devices.
 
 ## Privacy and data portability
 - No account, cloud sync, analytics beacon, payment processor, or external data transfer is required by this page.
@@ -26,7 +26,7 @@ The local-storage key is `eleanor-ridge-jobcash-v1`. The JSON backup has `versio
 The app is free and unlocked. It is not a full accounting system, CRM with team sync, tax compliance product, e-signature service, bank reconciliation tool, or payment processor. Taxes are user-entered assumptions and require local professional review. Marking an invoice paid is a manual record, not proof of settlement.
 
 ## Verification
-The Playwright smoke suite covers the complete path: create lead → carry customer/job into quote → calculate markup and tax → mark sent → accept → convert to invoice → mark paid → update dashboard → export JSON → reload persisted state → import backup into a fresh browser context. It also participates in the repository-wide mobile overflow audit. These checks establish the tested browser behavior only; they do not establish customer demand, accounting compliance, security certification, or profitability.
+The Playwright smoke suite covers the complete path: create lead → carry customer/job into quote → calculate markup and tax → mark sent → accept → convert to invoice → record a partial payment → record the remaining payment → update dashboard → export JSON → reload persisted state → import backup into a fresh browser context. It also participates in the repository-wide mobile overflow audit. These checks establish the tested browser behavior only; they do not establish customer demand, accounting compliance, security certification, or profitability.
 
 ## Next commercial validation
 Run 15 structured interviews with independent service operators, then a 5–10 business concierge pilot. Measure time to first quote, quote acceptance, invoice conversion, collection time, repeat use, support burden and the cost of acquiring an active business. Do not add cloud accounts or paid tiers until repeated usage demonstrates a real need.
