@@ -167,7 +167,7 @@ for (const slug of pages) {
       await page.locator("#businessLogoFile").setInputFiles({name:"qa-business-logo.png",mimeType:"image/png",buffer:logoPng});
       await page.waitForFunction(() => document.querySelector("#businessLogoStatus")?.textContent.includes("optimized and saved"));
       assert.equal(await page.locator("#businessPreview img.business-logo-preview").count(), 1, "valid PNG should render in the business profile preview");
-      assert.match(await page.locator("#businessPreview img").getAttribute("src"), /^data:image\\/png;base64,/, "processed logo should be stored as a sanitized PNG data URL");
+      assert.match(await page.locator("#businessPreview img").getAttribute("src"), /^data:image\/png;base64,/, "processed logo should be stored as a sanitized PNG data URL");
       assert.equal(await page.locator("#businessLogoRemove").isDisabled(), false, "saved logo should expose the remove action");
       assert.match(await page.locator("#businessPreview").innerText(), /QA & Sons Service Co/, "business profile preview should show the saved business name");
       assert.equal(await page.locator("#businessPreview img:not(.business-logo-preview)").count(), 0, "business profile preview must not create user-controlled images");
@@ -198,7 +198,7 @@ for (const slug of pages) {
       assert.match(await quotePrint.textContent(), /Reliable work, clearly quoted/, "quote should include the business tagline");
       assert.equal(await quotePrint.locator("script").count(), 0, "business identity must not inject scripts into the quote");
       assert.equal(await quotePrint.locator("img.business-logo").count(), 1, "printable quote should include the uploaded business logo");
-      assert.match(await quotePrint.locator("img.business-logo").getAttribute("src"), /^data:image\\/png;base64,/, "quote logo should be a sanitized PNG data URL");
+      assert.match(await quotePrint.locator("img.business-logo").getAttribute("src"), /^data:image\/png;base64,/, "quote logo should be a sanitized PNG data URL");
       assert.match(await quotePrint.textContent(), /QA Service Co/, "print view should include customer");
       assert.match(await quotePrint.textContent(), /\$162\.00/, "print view should show calculated quote total");
       assert.match(await quotePrint.textContent(), /Customer approval/, "print view should include an approval section");
@@ -261,7 +261,7 @@ for (const slug of pages) {
       assert.equal(backup.business.name, "QA & Sons Service Co", "backup should preserve the business identity");
       assert.equal(backup.business.monogram, "QA", "backup should preserve the brand monogram");
       assert.equal(backup.business.color, "#2255aa", "backup should preserve the brand accent");
-      assert.match(backup.business.logoDataUrl, /^data:image\\/png;base64,/, "backup should preserve the uploaded logo");
+      assert.match(backup.business.logoDataUrl, /^data:image\/png;base64,/, "backup should preserve the uploaded logo");
       assert.equal(backup.leads.length, 1);
       assert.equal(backup.quotes.length, 1);
       assert.equal(backup.invoices.length, 1);
