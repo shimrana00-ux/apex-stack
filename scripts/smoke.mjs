@@ -193,10 +193,10 @@ for (const slug of pages) {
       await page.locator('[data-action="invoice-print"]').first().click();
       assert.equal(await page.evaluate(() => window.__printCalled), true, "print invoice action should invoke the browser print flow");
       const printSheet = page.locator("#invoicePrintSheet");
-      assert.match(await printSheet.innerText(), /ER-INV-1001/, "print view should include invoice number");
-      assert.match(await printSheet.innerText(), /QA Service Co/, "print view should include customer");
-      assert.match(await printSheet.innerText(), /Balance due: \$0\.00/, "paid invoice print view should show zero balance");
-      assert.match(await printSheet.innerText(), /Payment history/, "print view should include payment history");
+      assert.match(await printSheet.textContent(), /ER-INV-1001/, "print view should include invoice number");
+      assert.match(await printSheet.textContent(), /QA Service Co/, "print view should include customer");
+      assert.match(await printSheet.textContent(), /Balance due: \$0\.00/, "paid invoice print view should show zero balance");
+      assert.match(await printSheet.textContent(), /Payment history/, "print view should include payment history");
       assert.equal(await printSheet.locator("script, img").count(), 0, "print view should render user data as escaped text");
 
       const [backupDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#exportBackup").click()]);
