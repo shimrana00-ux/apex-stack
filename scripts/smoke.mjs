@@ -77,6 +77,7 @@ for (const slug of pages) {
       assert.match(await page.locator("#stats").innerText(), /Rows/i);
       assert.match(await page.locator("#findings").innerText(), /duplicate row/i);
       await page.locator("#file").setInputFiles({name:"qa.csv",mimeType:"text/csv",buffer:Buffer.from('<img src=x onerror=alert(1)>,Amount\n<script>alert(2)</script>,10')});
+      await page.waitForFunction(() => document.querySelector("#preview")?.innerText.includes("<script>alert(2)</script>"));
       assert.equal(await page.locator("#preview img, #preview script").count(), 0, "CSV values must be escaped in preview");
       assert.ok((await page.locator("#preview").innerText()).includes("<script>alert(2)</script>"));
       const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
@@ -165,14 +166,28 @@ for (const slug of pages) {
       await page.locator('[data-action="quote-invoice"]').first().click();
       assert.match(await page.locator("#invoiceList").innerText(), /\$162\.00/, "accepted quote should become invoice");
       assert.equal(await page.locator('[data-action="quote-invoice"]').count(), 0, "one accepted quote must not create duplicate invoices");
-      page.once('dialog', dialog => dialog.accept('32.40'));
-      await page.locator('[data-action="invoice-payment"]').first().click();
+      const recordPayment = async value => {
+        const dialogPromise = page.waitForEvent("dialog");
+        const clickPromise = page.locator('[data-action="invoice-payment"]').first().click();
+        const dialog = await dialogPromise;
+        assert.equal(dialog.type(), "prompt", "payment entry should request an amount");
+        await dialog.accept(value);
+        await clickPromise;
+      };
+      await recordPayment("32.40");
+      await page.waitForFunction(() => {
+        const data = JSON.parse(localStorage.getItem("eleanor-ridge-jobcash-v1"));
+        return data?.invoices?.[0]?.amountPaid === 32.4 && data.invoices[0].balance === 129.6;
+      });
       assert.match(await page.locator("#invoiceList").innerText(), /Received \$32\.40/, "partial payment should be recorded");
       assert.match(await page.locator("#invoiceList").innerText(), /Balance \$129\.60/, "partial payment should reduce the balance");
       assert.match(await page.locator("#kpiCollected").innerText(), /32/, "partial payment should update collected KPI");
-      page.once('dialog', dialog => dialog.accept('129.60'));
-      await page.locator('[data-action="invoice-payment"]').first().click();
-      assert.match(await page.locator("#invoiceList").innerText(), /paid/, "invoice should become paid after final payment");
+      await recordPayment("129.60");
+      await page.waitForFunction(() => {
+        const data = JSON.parse(localStorage.getItem("eleanor-ridge-jobcash-v1"));
+        return data?.invoices?.[0]?.status === "paid" && data.invoices[0].amountPaid === 162;
+      });
+      assert.match(await page.locator("#invoiceList .tag").innerText(), /^paid$/i, "invoice should become paid after final payment");
       assert.match(await page.locator("#kpiCollected").innerText(), /162/, "all payments should update collected KPI");
       const [backupDownload] = await Promise.all([page.waitForEvent("download"), page.locator("#exportBackup").click()]);
       await backupDownload.saveAs("/tmp/job-to-cash-backup.json");
