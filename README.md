@@ -27,6 +27,10 @@ Eleanor Ridge is an independent software company building a connected portfolio 
 
 See [Job-to-Cash Suite Architecture and Data Handling](docs/JOB_TO_CASH_SUITE.md) for the workflow, shared local data model, backup/restore behavior, privacy boundaries and verification scope.
 
+## Local publishing utilities
+
+**[Eleanor Ridge X Poster](tools/x-poster/)** is a local Streamlit utility for publishing a single post through the user's own X developer credentials. Credentials stay in the user's local environment or untracked `.env` file; the app is not hosted on GitHub Pages and does not store credentials in an Eleanor Ridge account. See its setup and limitations in [tools/x-poster/README.md](tools/x-poster/README.md).
+
 ## Commercial strategy and customer validation
 See [Commercial Strategy & Product-Market-Fit Operating Plan](docs/COMMERCIAL_STRATEGY.md) for the initial service-business beachhead, customer discovery plan, pilot metrics, monetization hypotheses, unit economics, and evidence gates. Use the [Job-to-Cash Customer Acquisition Playbook](docs/JOB_TO_CASH_OUTREACH.md) for personalized outreach, discovery interviews, pilot qualification, and weekly evidence tracking. All current features remain free and unlocked; no revenue or product-market-fit claims are made without evidence.
 
