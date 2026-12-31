@@ -64,7 +64,7 @@ for (const slug of pages) {
       await page.locator("#company").fill("QA Landscaping");
       await page.locator("#segment").selectOption("Landscaping");
       await page.locator("#stage").selectOption("Contacted");
-      await page.locator("#nextDate").fill("2026-12-30");
+      await page.locator("#nextDate").fill(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
       await page.locator("#nextAction").fill("Send a single follow-up");
       await page.locator("#prospectForm button[type=submit]").click();
       assert.equal(await page.locator("#mTotal").innerText(), "1", "prospect should be saved");
@@ -81,7 +81,21 @@ for (const slug of pages) {
       await page.locator("#generate").click();
       assert.match(await page.locator("#mOutput").inputValue(), /QA Landscaping/);
       assert.match(await page.locator("#mOutput").inputValue(), /How do you track estimates/);
-      pass("growth-desk", "prospect create, funnel metrics, follow-up queue, search, CSV export and message builder");
+      await page.locator('[data-tab="workspace"]').click();
+      await page.locator("#search").fill("QA Landscaping");
+      await page.locator('[data-edit]').click();
+      await page.locator("#stage").selectOption("Replied");
+      await page.locator("#prospectForm button[type=submit]").click();
+      assert.equal(await page.locator("#mReplies").innerText(), "1", "editing a prospect should update reply metrics");
+      const [backup] = await Promise.all([page.waitForEvent("download"), page.locator("#exportJson").click()]);
+      assert.equal(backup.suggestedFilename(), "eleanor-ridge-growth-desk-backup.json");
+      page.once("dialog", dialog => dialog.accept());
+      await page.locator("#importFile").setInputFiles({name:"growth-desk-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:1,records:[{id:"restored-1",company:"Restored Prospect",segment:"Cleaning",source:"Referral",stage:"Qualified",nextDate:"",pain:"",nextAction:""}]}))});
+      await page.waitForFunction(() => document.querySelector("#mTotal")?.textContent === "1");
+      assert.equal(await page.locator("#mReplies").innerText(), "0", "restoring a backup should replace prior local records");
+      await page.locator("#search").fill("Restored Prospect");
+      assert.equal(await page.locator("#prospects tr").count(), 1, "restored backup record should be searchable");
+      pass("growth-desk", "prospect create/edit, funnel metrics, follow-up queue, search, CSV/JSON export, backup restore and message builder");
     } else if (["2048-classic","2048-cyber","fibonacci-2584","gravity-2048","zen-256","blitz-2048","alchemy-2048","antimatter-2048","power-up-2048","grandmaster-2048"].includes(topSlug)) {
       const board = page.locator(".board");
       assert.ok(await board.count(), "game board should render");
