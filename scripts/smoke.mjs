@@ -66,7 +66,7 @@ for (const slug of pages) {
       await page.locator("#segment").selectOption("Landscaping");
       await page.locator("#stage").selectOption("Contacted");
       await page.locator("#nextDate").fill(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
-      await page.locator("#nextAction").fill("Send a single follow-up");
+      await page.locator("#nextAction").fill('=HYPERLINK("https://example.com")');
       await page.locator("#prospectForm button[type=submit]").click();
       assert.equal(await page.locator("#mTotal").innerText(), "1", "prospect should be saved");
       assert.equal(await page.locator("#mContacted").innerText(), "1", "contacted stage should update metrics");
@@ -76,6 +76,8 @@ for (const slug of pages) {
       assert.match(await page.locator("#prospects tr").innerText(), /QA Job-to-Cash/, "prospect should retain its Eleanor Ridge product");
       const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("#exportCsv").click()]);
       assert.equal(csv.suggestedFilename(), "eleanor-ridge-prospects.csv");
+      const csvText = await readFile(await csv.path(), "utf8");
+      assert.ok(csvText.includes('"\'=HYPERLINK("'), "CSV export should neutralize spreadsheet formula injection");
       await page.locator('[data-tab="message"]').click();
       await page.locator("#mBusiness").fill("QA Landscaping");
       await page.locator("#mTrade").fill("landscaping");
