@@ -78,7 +78,7 @@ for (const slug of pages) {
       await page.locator("#prospectForm button[type=submit]").click();
       assert.equal(await page.locator("#mTotal").innerText(), "1", "prospect should be saved");
       assert.equal(await page.locator("#mContacted").innerText(), "1", "contacted stage should update metrics");
-      assert.equal(await page.locator("#queue").innerText().includes("QA Landscaping"), true, "due follow-up should appear in queue");
+      assert.ok((await page.locator("#queue").innerText()).includes("QA Landscaping"), "due follow-up should appear in queue");
       await page.locator("#search").fill("QA Landscaping");
       assert.equal(await page.locator("#prospects tr").count(), 1, "prospect search should find saved record");
       assert.match(await page.locator("#prospects tr").innerText(), /QA Job-to-Cash/, "prospect should retain its Eleanor Ridge product");
