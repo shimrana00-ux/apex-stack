@@ -10,7 +10,7 @@ const portfolio = await readFile("portfolio/index.html", "utf8");
 const records = [...portfolio.matchAll(/^\["([^"]+)","([^"]+)","([^"]+)"/gm)];
 assert.ok(records.length, "Directory records missing");
 const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]);
-assert.equal(urls.length, records.length + 5, `Expected ${records.length + 5} sitemap URLs (root, directory, ${records.length} apps, 3 nested tools); found ${urls.length}`);
+assert.equal(urls.length, records.length + 7, `Expected ${records.length + 7} sitemap URLs (root, directory, ${records.length} directory apps, 3 nested tools and 2 standalone pilot routes); found ${urls.length}`);
 assert.equal(new Set(urls).size, urls.length, "Sitemap URLs must be unique");
 assert.ok(robots.includes(`${base}/sitemap.xml`), "robots.txt must reference the sitemap");
 assert.ok(portfolio.includes(`<link rel="canonical" href="${base}/portfolio/">`), "Portfolio canonical URL is missing");
