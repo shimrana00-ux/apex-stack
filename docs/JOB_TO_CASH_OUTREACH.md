@@ -149,3 +149,9 @@ Never publish identifying details or a testimonial without explicit permission. 
 ## 10. Blank prospect tracker template
 
 Start with the blank [prospect tracker CSV](templates/job-to-cash-prospect-tracker.csv). Keep names, email addresses, phone numbers, detailed interview notes and other identifying information out of this public repository. Store contact details privately, use anonymized prospect IDs in analysis, and record only consented, non-sensitive findings in shared reporting.
+
+## 11. Public pilot-interest intake
+
+The pilot overview now links to a [GitHub issue form](https://github.com/shimrana00-ux/apex-stack/issues/new?template=job-to-cash-pilot.yml). This is a lightweight public expression-of-interest channel, not a private CRM or confidential application. Every submission is publicly visible. The form asks only for a broad service category, workflow area, non-sensitive pain description, and pilot interest. It explicitly tells participants not to post personal contact details, customer records, financial information, or credentials.
+
+Review new issues promptly and close spam or inappropriate disclosures. Do not ask participants to post private contact details in comments. Arrange any private follow-up through a public business contact route that the participant chooses to use. If public issue intake is unsuitable, remove the link and use a properly configured private form with a privacy notice and access controls; do not imply that this public issue form is private.
