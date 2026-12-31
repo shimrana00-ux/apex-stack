@@ -56,12 +56,15 @@ jobs:
           assert records and len({r[0] for r in records})==len(records), 'Directory records must be unique'
           apps=list((root/'apps').glob('*/index.html'))
           all_pages=list((root/'apps').rglob('index.html'))
-          assert len(apps)==len(records), f'Expected {len(records)} independent app previews, found {len(apps)}'
+          app_slugs={app.parent.name for app in apps}
+          record_slugs={record[0] for record in records}
+          missing=record_slugs-app_slugs
+          assert not missing, f'Directory entries missing standalone app pages: {sorted(missing)}'
           assert len(all_pages)==len(apps)+3, f'Expected {len(apps)+3} total pages including 3 productivity sub-apps, found {len(all_pages)}'
           for app in all_pages:
               scripts=re.findall(r'<script(?![^>]*application/ld\+json)[^>]*>(.*?)</script>',app.read_text(encoding='utf-8'),re.S|re.I)
               Path('/tmp/'+app.parent.name+'.js').write_text('\n'.join(scripts))
-          print(f'Validated {len(records)} directory records, {len(apps)} independent apps and {len(all_pages)} total pages')
+          print(f'Validated {len(records)} directory records, {len(apps)} standalone app pages and {len(all_pages)-len(apps)} nested productivity pages')
           PY
           for file in /tmp/*.js; do node --check "$file"; done
       - name: Validate SEO routes and structured data

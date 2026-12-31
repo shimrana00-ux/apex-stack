@@ -1,8 +1,10 @@
-# Eleanor Ridge — a connected portfolio of independent software products
+# Eleanor Ridge — a connected portfolio of browser tools and software products
 
 [![Live](https://img.shields.io/badge/Live-shimrana00--ux.github.io-2ea44f)](https://shimrana00-ux.github.io/apex-stack/) [![Eleanor Ridge](https://img.shields.io/badge/Eleanor_Ridge-200_tools-0b3d2e)](https://shimrana00-ux.github.io/fin/) [![Built by Shimran Alam](https://img.shields.io/badge/Built_by-Shimran_Alam-blue)](https://github.com/shimrana00-ux)
 
 **Explore the live portfolio:** https://shimrana00-ux.github.io/apex-stack/portfolio/
+
+**Portfolio milestone:** 100 directory-listed apps, including 19 newly added browser-based financial calculators. Each new calculator runs locally in the browser; this count describes portfolio entries, not 100 independently hosted SaaS businesses.
 
 **200 Financial Products catalog:** https://shimrana00-ux.github.io/fin/ — the full Eleanor Ridge financial-tools catalog (dividend, valuation, quant, 13F, portfolio, personal finance, bonds, options, macro, tax, real estate, crypto risk). Education only, not financial advice.
 
@@ -20,6 +22,10 @@ Eleanor Ridge is an independent software company building a connected portfolio 
 - **Quantitative finance:** option payoff modeling and the developing research toolkit; live market connectivity and production-grade backtesting are not implied unless explicitly documented in each product.
 - **Productivity:** notes, habits, files, receipts, flashcards, workflows, and session tools.
 - **Games & creative:** puzzle games, graphics, physics, audio visualization, shaders, and procedural experiments.
+
+## Customer acquisition workspace
+
+**[Eleanor Ridge Growth Desk](https://shimrana00-ux.github.io/apex-stack/portfolio/apps/growth-desk/)** is a free, browser-local workspace for prospect qualification, outreach stages, follow-up queues, funnel counts, personalized message drafting, and CSV/JSON export. It does not send messages or upload prospect data. Its conversion metrics describe only the records entered locally; they are not independent analytics or evidence of market demand.
 
 ## Featured business workflow
 
