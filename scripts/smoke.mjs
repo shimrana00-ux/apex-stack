@@ -20,7 +20,7 @@ const portfolioHtml = await readFile("portfolio/index.html", "utf8");
 const records = [...portfolioHtml.matchAll(/^\["([^"]+)","([^"]+)","([^"]+)"/gm)];
 assert.ok(records.length, "Directory records missing");
 const gamesCount = records.filter(r => r[3] === "Games").length;
-assert.equal(pages.length, records.length + 3, `Expected ${records.length} app pages plus 3 nested productivity tools, found ${pages.length}`);
+assert.equal(pages.length, records.length + 5, `Expected ${records.length} directory app pages, 2 standalone support pages, and 3 nested productivity tools, found ${pages.length}`);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const pass = (name, detail = "") => console.log(`PASS ${name}${detail ? ": " + detail : ""}`);
