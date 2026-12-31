@@ -62,6 +62,7 @@ for (const slug of pages) {
     const topSlug = slug.split("/")[0];
     if (topSlug === "growth-desk") {
       await page.locator("#company").fill("QA Landscaping");
+      await page.locator("#product").fill("QA Job-to-Cash");
       await page.locator("#segment").selectOption("Landscaping");
       await page.locator("#stage").selectOption("Contacted");
       await page.locator("#nextDate").fill(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
@@ -72,6 +73,7 @@ for (const slug of pages) {
       assert.equal(await page.locator("#queue").innerText().includes("QA Landscaping"), true, "due follow-up should appear in queue");
       await page.locator("#search").fill("QA Landscaping");
       assert.equal(await page.locator("#prospects tr").count(), 1, "prospect search should find saved record");
+      assert.match(await page.locator("#prospects tr").innerText(), /QA Job-to-Cash/, "prospect should retain its Eleanor Ridge product");
       const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("#exportCsv").click()]);
       assert.equal(csv.suggestedFilename(), "eleanor-ridge-prospects.csv");
       await page.locator('[data-tab="message"]').click();
@@ -90,7 +92,7 @@ for (const slug of pages) {
       const [backup] = await Promise.all([page.waitForEvent("download"), page.locator("#exportJson").click()]);
       assert.equal(backup.suggestedFilename(), "eleanor-ridge-growth-desk-backup.json");
       page.once("dialog", dialog => dialog.accept());
-      await page.locator("#importFile").setInputFiles({name:"growth-desk-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:1,records:[{id:"restored-1",company:"Restored Prospect",segment:"Cleaning",source:"Referral",stage:"Qualified",nextDate:"",pain:"",nextAction:""}]}))});
+      await page.locator("#importFile").setInputFiles({name:"growth-desk-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:1,records:[{id:"restored-1",company:"Restored Prospect",product:"Growth Desk",segment:"Cleaning",source:"Referral",stage:"Qualified",nextDate:"",pain:"",nextAction:""}]}))});
       await page.waitForFunction(() => document.querySelector("#mTotal")?.textContent === "1");
       assert.equal(await page.locator("#mReplies").innerText(), "0", "restoring a backup should replace prior local records");
       await page.locator("#search").fill("Restored Prospect");
