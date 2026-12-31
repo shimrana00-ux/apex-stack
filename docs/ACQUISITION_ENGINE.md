@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Growth Desk is a free, browser-local workspace for coordinating early customer acquisition across independent Eleanor Ridge products. It provides prospect records, stage tracking, follow-up dates, a simple evidence funnel, personalized first-contact drafting, and CSV/JSON export.
+Growth Desk is a free, browser-local workspace for coordinating early customer acquisition across independent Eleanor Ridge products. It provides prospect records attributed to a specific Eleanor Ridge product, stage tracking, follow-up dates, a simple evidence funnel, personalized first-contact drafting, and CSV/JSON export.
 
 Live path: https://shimrana00-ux.github.io/apex-stack/portfolio/apps/growth-desk/
 
