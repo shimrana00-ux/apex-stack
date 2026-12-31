@@ -21,6 +21,10 @@ Eleanor Ridge is an independent software company building a connected portfolio 
 - **Productivity:** notes, habits, files, receipts, flashcards, workflows, and session tools.
 - **Games & creative:** puzzle games, graphics, physics, audio visualization, shaders, and procedural experiments.
 
+## Customer acquisition workspace
+
+**[Eleanor Ridge Growth Desk](https://shimrana00-ux.github.io/apex-stack/portfolio/apps/growth-desk/)** is a free, browser-local workspace for prospect qualification, outreach stages, follow-up queues, funnel counts, personalized message drafting, and CSV/JSON export. It does not send messages or upload prospect data. Its conversion metrics describe only the records entered locally; they are not independent analytics or evidence of market demand.
+
 ## Featured business workflow
 
 **[Eleanor Ridge Job-to-Cash Suite](https://shimrana00-ux.github.io/apex-stack/portfolio/apps/job-to-cash-suite/)** connects lead capture, cost-plus quote creation, quote acceptance, invoice generation, payment-status tracking, customer records, and portable JSON/CSV backups. It is free and browser-local by default; it does not provide cloud sync or process payments.
