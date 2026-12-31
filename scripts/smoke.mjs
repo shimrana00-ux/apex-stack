@@ -297,6 +297,10 @@ for (const slug of pages) {
       assert.match(pilotText, /Paper estimates and a spreadsheet/, "download should include the current workflow");
       assert.match(pilotText, /Follow-ups are sometimes missed/, "download should include the reported pain point");
       assert.match(await page.locator("#formStatus").innerText(), /not sent automatically/i, "page should disclose that the form does not transmit submissions");
+      const pilotIssueLink = page.locator('a[href*="/issues/new?template=job-to-cash-pilot.yml"]');
+      assert.equal(await pilotIssueLink.count(), 1, "pilot page should expose one public GitHub interest form link");
+      assert.match(await page.locator("#formStatus").innerText(), /PUBLIC issue/i, "pilot page should warn that GitHub submissions are public");
+      assert.equal(await pilotIssueLink.getAttribute("rel"), "noopener noreferrer", "external pilot link should use safe target attributes");
       assert.deepEqual(outbound, [], "pilot page must not send participant form data to an external endpoint");
     } else if (topSlug === "timestamp-notes") {
       await page.locator("#manualTime").fill("12:34");
