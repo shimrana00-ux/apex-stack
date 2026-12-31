@@ -60,7 +60,29 @@ for (const slug of pages) {
     assert.ok((await page.locator("body").innerText()).trim().length > 20, "visible page content should exist");
 
     const topSlug = slug.split("/")[0];
-    if (["2048-classic","2048-cyber","fibonacci-2584","gravity-2048","zen-256","blitz-2048","alchemy-2048","antimatter-2048","power-up-2048","grandmaster-2048"].includes(topSlug)) {
+    if (topSlug === "growth-desk") {
+      await page.locator("#company").fill("QA Landscaping");
+      await page.locator("#segment").selectOption("Landscaping");
+      await page.locator("#stage").selectOption("Contacted");
+      await page.locator("#nextDate").fill("2026-12-30");
+      await page.locator("#nextAction").fill("Send a single follow-up");
+      await page.locator("#prospectForm button[type=submit]").click();
+      assert.equal(await page.locator("#mTotal").innerText(), "1", "prospect should be saved");
+      assert.equal(await page.locator("#mContacted").innerText(), "1", "contacted stage should update metrics");
+      assert.equal(await page.locator("#queue").innerText().includes("QA Landscaping"), true, "due follow-up should appear in queue");
+      await page.locator("#search").fill("QA Landscaping");
+      assert.equal(await page.locator("#prospects tr").count(), 1, "prospect search should find saved record");
+      const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("#exportCsv").click()]);
+      assert.equal(csv.suggestedFilename(), "eleanor-ridge-prospects.csv");
+      await page.locator('[data-tab="message"]').click();
+      await page.locator("#mBusiness").fill("QA Landscaping");
+      await page.locator("#mTrade").fill("landscaping");
+      await page.locator("#mPain").fill("How do you track estimates?");
+      await page.locator("#generate").click();
+      assert.match(await page.locator("#mOutput").inputValue(), /QA Landscaping/);
+      assert.match(await page.locator("#mOutput").inputValue(), /How do you track estimates/);
+      pass("growth-desk", "prospect create, funnel metrics, follow-up queue, search, CSV export and message builder");
+    } else if (["2048-classic","2048-cyber","fibonacci-2584","gravity-2048","zen-256","blitz-2048","alchemy-2048","antimatter-2048","power-up-2048","grandmaster-2048"].includes(topSlug)) {
       const board = page.locator(".board");
       assert.ok(await board.count(), "game board should render");
       const before = await board.innerText();
