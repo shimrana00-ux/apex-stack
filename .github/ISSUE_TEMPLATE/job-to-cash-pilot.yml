@@ -1,7 +1,6 @@
 name: Job-to-Cash pilot interest
 description: Public, non-sensitive expression of interest in testing the free Job-to-Cash Suite.
 title: "[Pilot interest] "
-labels: ["job-to-cash-pilot"]
 body:
   - type: markdown
     attributes:
