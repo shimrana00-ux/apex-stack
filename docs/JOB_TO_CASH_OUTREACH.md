@@ -145,3 +145,7 @@ Review results every week:
 - Next experiment:
 
 Never publish identifying details or a testimonial without explicit permission. Never describe outreach targets as customers, interviews as pilots, or pilot interest as revenue.
+
+## 10. Blank prospect tracker template
+
+Start with the blank [prospect tracker CSV](templates/job-to-cash-prospect-tracker.csv). Keep names, email addresses, phone numbers, detailed interview notes and other identifying information out of this public repository. Store contact details privately, use anonymized prospect IDs in analysis, and record only consented, non-sensitive findings in shared reporting.
