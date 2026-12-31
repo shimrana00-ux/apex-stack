@@ -37,7 +37,7 @@ See [Job-to-Cash Suite Architecture and Data Handling](docs/JOB_TO_CASH_SUITE.md
 See [Commercial Strategy & Product-Market-Fit Operating Plan](docs/COMMERCIAL_STRATEGY.md) for the initial service-business beachhead, customer discovery plan, pilot metrics, monetization hypotheses, unit economics, and evidence gates. Use the [Job-to-Cash Customer Acquisition Playbook](docs/JOB_TO_CASH_OUTREACH.md) for personalized outreach, discovery interviews, pilot qualification, and weekly evidence tracking. All current features remain free and unlocked; no revenue or product-market-fit claims are made without evidence.
 
 ## Engineering and research standards
-See [Quantitative Research Standards](docs/QUANT_RESEARCH_STANDARDS.md), [SaaS Architecture](docs/SAAS_ARCHITECTURE.md), and [Release Quality Gates](docs/RELEASE_GATES.md).
+See [Quantitative Research Standards](docs/QUANT_RESEARCH_STANDARDS.md), [SaaS Architecture](docs/SAAS_ARCHITECTURE.md), and [Release Quality Gates](docs/RELEASE_GATES.md). The portfolio-wide [Repository Excellence Standard](docs/REPOSITORY_EXCELLENCE_STANDARD.md) defines product-specific quality and launch requirements, while the [100-repository Audit Register](docs/REPOSITORY_AUDIT_REGISTER.md) tracks the rollout honestly.
 
 ## Build and test
 The repository uses GitHub Actions to validate app entry points, directory coverage, inline JavaScript syntax, and browser smoke tests before publishing GitHub Pages. See `.github/workflows/pages.yml` and `scripts/smoke.mjs`.
