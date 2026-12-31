@@ -8,7 +8,7 @@ Live path: https://shimrana00-ux.github.io/apex-stack/portfolio/apps/growth-desk
 
 ## Data and privacy boundary
 
-- Records are stored in the current browser's local storage under `er-growth-desk-v1`.
+- Records are stored in the current browser's local storage under `er-growth-desk-v1`; they are not encrypted, and anyone with access to the same browser profile may be able to view them.
 - No account, cloud synchronization, server-side CRM, analytics endpoint, or outbound messaging is implemented.
 - A browser profile/device change or clearing site data can make local records unavailable. Export JSON backups regularly.
 - CSV and JSON exports are generated locally.
