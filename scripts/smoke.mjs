@@ -21,6 +21,7 @@ const records = [...portfolioHtml.matchAll(/^\["([^"]+)","([^"]+)","([^"]+)"/gm)
 assert.ok(records.length, "Directory records missing");
 const gamesCount = records.filter(r => r[3] === "Games").length;
 assert.equal(pages.length, records.length + 5, `Expected ${records.length} directory app pages, 2 standalone support pages, and 3 nested productivity tools, found ${pages.length}`);
+const newCalculatorSlugs = new Set(["compound-interest-lab","savings-rate-calculator","emergency-fund-planner","debt-payoff-optimizer","mortgage-affordability","bond-yield-calculator","duration-convexity-estimator","portfolio-rebalancer","position-size-calculator","risk-reward-calculator","cagr-calculator","inflation-purchasing-power","retirement-runway","tax-equivalent-yield","option-breakeven-calculator","forex-position-calculator","capital-gains-estimator","working-capital-cycle","break-even-units-planner"]);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const pass = (name, detail = "") => console.log(`PASS ${name}${detail ? ": " + detail : ""}`);
@@ -60,6 +61,13 @@ for (const slug of pages) {
     assert.ok((await page.locator("body").innerText()).trim().length > 20, "visible page content should exist");
 
     const topSlug = slug.split("/")[0];
+    if (newCalculatorSlugs.has(topSlug)) {
+      assert.equal(await page.locator("#results .result").count(), 3, "calculator should render three result metrics");
+      await page.locator("#calculate").click();
+      assert.equal(await page.locator("#results .result").count(), 3, "calculator should recompute results");
+      await page.locator("#reset").click();
+      assert.equal(await page.locator("#results .result").count(), 3, "calculator reset should recompute results");
+    }
     if (topSlug === "growth-desk") {
       await page.locator("#company").fill("QA Landscaping");
       await page.locator("#product").fill("QA Job-to-Cash");
