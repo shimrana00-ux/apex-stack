@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Run repository readiness baseline
+        run: node scripts/repository-readiness.mjs
       - name: Validate app entry and inline JavaScript
         env:
           APP_DIR: "."
