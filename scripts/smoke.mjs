@@ -20,7 +20,8 @@ const portfolioHtml = await readFile("portfolio/index.html", "utf8");
 const records = [...portfolioHtml.matchAll(/^\["([^"]+)","([^"]+)","([^"]+)"/gm)];
 assert.ok(records.length, "Directory records missing");
 const gamesCount = records.filter(r => r[3] === "Games").length;
-assert.equal(pages.length, records.length + 3, `Expected ${records.length} app pages plus 3 nested productivity tools, found ${pages.length}`);
+assert.equal(pages.length, records.length + 3, `Expected ${records.length} directory app pages and 3 nested productivity tools, found ${pages.length}`);
+const newCalculatorSlugs = new Set(["compound-interest-lab","savings-rate-calculator","emergency-fund-planner","debt-payoff-optimizer","mortgage-affordability","bond-yield-calculator","duration-convexity-estimator","portfolio-rebalancer","position-size-calculator","risk-reward-calculator","cagr-calculator","inflation-purchasing-power","retirement-runway","tax-equivalent-yield","option-breakeven-calculator","forex-position-calculator","capital-gains-estimator","working-capital-cycle","break-even-units-planner"]);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
 const pass = (name, detail = "") => console.log(`PASS ${name}${detail ? ": " + detail : ""}`);
@@ -60,7 +61,54 @@ for (const slug of pages) {
     assert.ok((await page.locator("body").innerText()).trim().length > 20, "visible page content should exist");
 
     const topSlug = slug.split("/")[0];
-    if (["2048-classic","2048-cyber","fibonacci-2584","gravity-2048","zen-256","blitz-2048","alchemy-2048","antimatter-2048","power-up-2048","grandmaster-2048"].includes(topSlug)) {
+    if (newCalculatorSlugs.has(topSlug)) {
+      assert.equal(await page.locator("#results .result").count(), 3, "calculator should render three result metrics");
+      await page.locator("#calculate").click();
+      assert.equal(await page.locator("#results .result").count(), 3, "calculator should recompute results");
+      await page.locator("#reset").click();
+      assert.equal(await page.locator("#results .result").count(), 3, "calculator reset should recompute results");
+    }
+    if (topSlug === "growth-desk") {
+      await page.locator("#company").fill("QA Landscaping");
+      await page.locator("#product").fill("QA Job-to-Cash");
+      await page.locator("#segment").selectOption("Landscaping");
+      await page.locator("#stage").selectOption("Contacted");
+      await page.locator("#nextDate").fill(new Date(Date.now() - 86400000).toISOString().slice(0, 10));
+      await page.locator("#nextAction").fill('=HYPERLINK("https://example.com")');
+      await page.locator("#prospectForm button[type=submit]").click();
+      assert.equal(await page.locator("#mTotal").innerText(), "1", "prospect should be saved");
+      assert.equal(await page.locator("#mContacted").innerText(), "1", "contacted stage should update metrics");
+      assert.ok((await page.locator("#queue").innerText()).includes("QA Landscaping"), "due follow-up should appear in queue");
+      await page.locator("#search").fill("QA Landscaping");
+      assert.equal(await page.locator("#prospects tr").count(), 1, "prospect search should find saved record");
+      assert.match(await page.locator("#prospects tr").innerText(), /QA Job-to-Cash/, "prospect should retain its Eleanor Ridge product");
+      const [csv] = await Promise.all([page.waitForEvent("download"), page.locator("#exportCsv").click()]);
+      assert.equal(csv.suggestedFilename(), "eleanor-ridge-prospects.csv");
+      const csvText = await readFile(await csv.path(), "utf8");
+      assert.ok(csvText.includes('"\'=HYPERLINK("'), "CSV export should neutralize spreadsheet formula injection");
+      await page.locator('[data-tab="message"]').click();
+      await page.locator("#mBusiness").fill("QA Landscaping");
+      await page.locator("#mTrade").fill("landscaping");
+      await page.locator("#mPain").fill("How do you track estimates?");
+      await page.locator("#generate").click();
+      assert.match(await page.locator("#mOutput").inputValue(), /QA Landscaping/);
+      assert.match(await page.locator("#mOutput").inputValue(), /How do you track estimates/);
+      await page.locator('[data-tab="workspace"]').click();
+      await page.locator("#search").fill("QA Landscaping");
+      await page.locator('[data-edit]').click();
+      await page.locator("#stage").selectOption("Replied");
+      await page.locator("#prospectForm button[type=submit]").click();
+      assert.equal(await page.locator("#mReplies").innerText(), "1", "editing a prospect should update reply metrics");
+      const [backup] = await Promise.all([page.waitForEvent("download"), page.locator("#exportJson").click()]);
+      assert.equal(backup.suggestedFilename(), "eleanor-ridge-growth-desk-backup.json");
+      page.once("dialog", dialog => dialog.accept());
+      await page.locator("#importFile").setInputFiles({name:"growth-desk-backup.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:1,records:[{id:"restored-1",company:"Restored Prospect",product:"Growth Desk",segment:"Cleaning",source:"Referral",stage:"Qualified",nextDate:"",pain:"",nextAction:""}]}))});
+      await page.waitForFunction(() => document.querySelector("#mTotal")?.textContent === "1");
+      assert.equal(await page.locator("#mReplies").innerText(), "0", "restoring a backup should replace prior local records");
+      await page.locator("#search").fill("Restored Prospect");
+      assert.equal(await page.locator("#prospects tr").count(), 1, "restored backup record should be searchable");
+      pass("growth-desk", "prospect create/edit, funnel metrics, follow-up queue, search, CSV/JSON export, backup restore and message builder");
+    } else if (["2048-classic","2048-cyber","fibonacci-2584","gravity-2048","zen-256","blitz-2048","alchemy-2048","antimatter-2048","power-up-2048","grandmaster-2048"].includes(topSlug)) {
       const board = page.locator(".board");
       assert.ok(await board.count(), "game board should render");
       const before = await board.innerText();

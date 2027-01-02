@@ -1,73 +1,130 @@
-<!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07110e">
-<meta name="description" content="Eleanor Ridge Finance Desk — free institutional-style valuation, dividend, and income tools. WACC, DCF, Graham, ROIC, payout analysis, and more.">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050d0a">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Eleanor Ridge Finance Desk — free institutional-style valuation, risk, dividend, and income tools. WACC, DCF, ROIC, Sharpe, VaR, and more.">
 <meta property="og:title" content="Finance Desk — Eleanor Ridge">
-<meta property="og:description" content="30 free financial calculators: valuation multiples, DCF, dividend safety, income planning.">
+<meta property="og:description" content="200 free quantitative finance calculators. Live apps, no signup.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://shimrana00-ux.github.io/apex-stack/portfolio/finance/">
 <link rel="canonical" href="https://shimrana00-ux.github.io/apex-stack/portfolio/finance/">
 <title>Finance Desk — Eleanor Ridge</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#07110e;--line:#1e3a2e;--muted:#a6b8ae;--text:#eef7f1;--accent:#9bd8b4;--gold:#d7bd7a}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 520px at 8% -12%,#173d2c,transparent 60%),var(--bg);color:var(--text);font:16px/1.55 Inter,system-ui,sans-serif}
-main{max-width:1100px;margin:auto;padding:clamp(24px,5vw,64px) 20px 56px}
-.back{color:var(--accent);text-decoration:none;font-size:13px}.brand{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-top:14px}
-h1{font-size:clamp(36px,6vw,58px);line-height:1.02;letter-spacing:-.04em;margin:16px 0 12px}p.lead{color:var(--muted);max-width:720px;font-size:18px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:28px}
-.card{border:1px solid var(--line);border-radius:16px;padding:18px;background:linear-gradient(160deg,#12271de8,#0a1712e8);text-decoration:none;color:inherit;transition:border-color .2s,transform .2s}
-.card:hover{border-color:#9bd8b488;transform:translateY(-2px)}
-.card h2{margin:0 0 6px;font-size:16px}.card p{margin:0;font-size:13px;color:var(--muted)}
-.section{margin-top:36px}.section h3{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:0 0 12px}
-footer{margin-top:40px;color:#83998c;font-size:13px}
-</style></head><body><main>
-<a class="back" href="../">← App Universe</a>
-<div class="brand">Eleanor Ridge · Finance Desk</div>
-<h1>Institutional tools.<br>Full live apps.</h1>
-<p class="lead">Each card opens the complete standalone calculator on GitHub Pages — not a stripped preview.</p>
+:root{
+  --bg:#050d0a;--border:rgba(155,216,180,0.18);--border-strong:rgba(155,216,180,0.32);
+  --text:#f0fdf4;--text-secondary:#a7d4b8;--text-muted:#6b9b7d;
+  --accent:#7ee2a8;--accent-soft:rgba(126,226,168,0.12);
+  --gold:#e8c87a;--gold-soft:rgba(232,200,122,0.15);
+  --radius:16px;--radius-lg:24px;--ease:cubic-bezier(0.22,1,0.36,1);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100dvh;font-family:"Inter",system-ui,sans-serif;
+  background:radial-gradient(ellipse 90% 60% at 15% -15%,rgba(20,83,45,0.55),transparent 55%),
+             radial-gradient(ellipse 70% 50% at 90% 10%,rgba(15,60,40,0.25),transparent 50%),var(--bg);
+  color:var(--text);line-height:1.55;-webkit-font-smoothing:antialiased;
+}
+main{max-width:1100px;margin:0 auto;padding:48px 20px 80px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--accent);text-decoration:none;font-size:13px;font-weight:500;margin-bottom:20px}
+.back:hover{text-decoration:underline}
+.brand{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.brand::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+h1{font-size:clamp(2.2rem,5.5vw,3.4rem);font-weight:800;letter-spacing:-.038em;line-height:1.05;margin:0 0 14px;background:linear-gradient(135deg,#f0fdf4,#a7d4b8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--text-secondary);max-width:52ch;font-size:1.1rem;margin:0 0 12px}
+.meta{font-size:.9rem;color:var(--text-muted);margin-bottom:36px}
+.meta a{color:var(--accent);text-decoration:none;font-weight:500}
+.section{margin-top:40px}
+.section h3{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.card{
+  display:block;border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px 18px 16px;
+  background:linear-gradient(165deg,rgba(255,255,255,.045),rgba(255,255,255,.02));
+  text-decoration:none;color:inherit;
+  transition:border-color .2s var(--ease),transform .2s var(--ease),background .2s var(--ease);
+}
+.card:hover{border-color:var(--border-strong);transform:translateY(-2px);background:var(--accent-soft)}
+.card h2{margin:0 0 6px;font-size:1rem;font-weight:700;color:var(--text)}
+.card p{margin:0;font-size:.85rem;color:var(--text-muted);line-height:1.45}
+.badge{display:inline-block;margin-top:10px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);border:1px solid rgba(232,200,122,.4);border-radius:999px;padding:3px 8px}
+footer{margin-top:56px;padding-top:24px;border-top:1px solid var(--border);color:var(--text-muted);font-size:.85rem}
+footer a{color:var(--accent);text-decoration:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="../">← App Universe</a>
+  <div class="brand">Eleanor Ridge</div>
+  <h1>Finance Desk</h1>
+  <p class="lead">Institutional-style calculators. Full live apps. No signup. No paywall.</p>
+  <p class="meta">Part of <a href="https://github.com/shimrana00-ux">200 free quant tools</a> · Design System V3 rolling out</p>
 
-<section class="section"><h3>Core valuation</h3><div class="grid">
-<a class="card" href="https://shimrana00-ux.github.io/wacc-calculator/"><h2>WACC Calculator</h2><p>Cost of capital from equity, debt, and tax.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/roic-calculator/"><h2>ROIC Calculator</h2><p>Return on invested capital vs WACC spread.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/dcf-valuation-calculator/"><h2>DCF Valuation</h2><p>Five-year FCF path and terminal value.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/reverse-dcf-implied-growth/"><h2>Reverse DCF</h2><p>Growth the market is pricing in.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/graham-number-calculator/"><h2>Graham Number</h2><p>Classic Benjamin Graham screen.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/margin-of-safety-calculator/"><h2>Margin of Safety</h2><p>Intrinsic value vs market price.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/owner-earnings-calculator/"><h2>Owner Earnings</h2><p>Buffett-style cash earnings.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/sum-of-parts-valuation/"><h2>Sum-of-the-Parts</h2><p>Segment value to equity per share.</p></a>
-</div></section>
+  <section class="section">
+    <h3>Core valuation · V3</h3>
+    <div class="grid">
+      <a class="card" href="https://shimrana00-ux.github.io/wacc-calculator/"><h2>WACC Calculator</h2><p>Cost of capital from equity, debt, and tax.</p><span class="badge">V3</span></a>
+      <a class="card" href="https://shimrana00-ux.github.io/roic-calculator/"><h2>ROIC Calculator</h2><p>Return on invested capital vs WACC spread.</p><span class="badge">V3</span></a>
+      <a class="card" href="https://shimrana00-ux.github.io/dcf-valuation-calculator/"><h2>DCF Valuation</h2><p>Five-year FCF path and terminal value.</p><span class="badge">V3</span></a>
+      <a class="card" href="https://shimrana00-ux.github.io/reverse-dcf-implied-growth/"><h2>Reverse DCF</h2><p>Growth the market is pricing in.</p></a>
+      <a class="card" href="https://shimrana00-ux.github.io/graham-number-calculator/"><h2>Graham Number</h2><p>Classic Benjamin Graham screen.</p></a>
+      <a class="card" href="https://shimrana00-ux.github.io/margin-of-safety-calculator/"><h2>Margin of Safety</h2><p>Intrinsic value vs market price.</p></a>
+    </div>
+  </section>
 
-<section class="section"><h3>Multiples & yield</h3><div class="grid">
-<a class="card" href="https://shimrana00-ux.github.io/ev-ebitda-calculator/"><h2>EV / EBITDA</h2><p>Enterprise value vs operating earnings.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/pe-ratio-analyzer/"><h2>P/E Analyzer</h2><p>P/E, PEG, peer-implied price.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/peg-ratio-calculator/"><h2>PEG Ratio</h2><p>P/E adjusted for growth.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/price-to-book-analyzer/"><h2>Price-to-Book</h2><p>P/B vs justified book multiple.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/free-cash-flow-yield/"><h2>FCF Yield</h2><p>Cash return on market value.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/earnings-yield-vs-bond/"><h2>Earnings Yield vs Bond</h2><p>Equity yield vs fixed income.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/buyback-yield-calculator/"><h2>Buyback Yield</h2><p>Net buybacks and total yield.</p></a>
-</div></section>
+  <section class="section">
+    <h3>Risk & performance · V3</h3>
+    <div class="grid">
+      <a class="card" href="https://shimrana00-ux.github.io/sharpe-ratio-calculator/"><h2>Sharpe Ratio</h2><p>Return per unit of total volatility.</p><span class="badge">V3</span></a>
+      <a class="card" href="https://shimrana00-ux.github.io/sortino-ratio-calculator/"><h2>Sortino Ratio</h2><p>Return per unit of downside volatility.</p><span class="badge">V3</span></a>
+      <a class="card" href="https://shimrana00-ux.github.io/value-at-risk-estimator/"><h2>Value at Risk</h2><p>One-day parametric VaR.</p><span class="badge">V3</span></a>
+      <a class="card" href="https://shimrana00-ux.github.io/volatility-targeting/"><h2>Volatility Targeting</h2><p>Scale exposure to a vol target.</p><span class="badge">V3</span></a>
+      <a class="card" href="https://shimrana00-ux.github.io/position-size-calculator/"><h2>Position Size</h2><p>Size by risk per trade.</p><span class="badge">V3</span></a>
+      <a class="card" href="https://shimrana00-ux.github.io/max-drawdown-recovery/"><h2>Max Drawdown Recovery</h2><p>Gain needed to recover a loss.</p><span class="badge">V3</span></a>
+    </div>
+  </section>
 
-<section class="section"><h3>Dividend desk</h3><div class="grid">
-<a class="card" href="https://shimrana00-ux.github.io/dividend-yield-calculator/"><h2>Dividend Yield</h2><p>Gross and after-tax yield.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/dividend-payout-ratio/"><h2>Payout Ratio</h2><p>Earnings paid as dividends.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/dividend-safety-checklist/"><h2>Safety Checklist</h2><p>Payout, coverage, leverage, streak.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/dividend-cut-risk-meter/"><h2>Cut Risk Meter</h2><p>Risk score from coverage signals.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/affo-payout-checker/"><h2>AFFO Payout</h2><p>REIT coverage vs AFFO.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/dividend-aristocrat-score/"><h2>Aristocrat Score</h2><p>Streak, growth, payout, yield.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/dividend-growth-projector/"><h2>Growth Projector</h2><p>Future dividend per share.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/yield-on-cost-calculator/"><h2>Yield on Cost</h2><p>Dividend vs original basis.</p></a>
-</div></section>
+  <section class="section">
+    <h3>Personal finance · V3</h3>
+    <div class="grid">
+      <a class="card" href="https://shimrana00-ux.github.io/rent-vs-buy-calculator/"><h2>Rent vs Buy</h2><p>Monthly cost edge of owning vs renting.</p><span class="badge">V3</span></a>
+      <a class="card" href="https://shimrana00-ux.github.io/tax-loss-harvesting/"><h2>Tax Loss Harvesting</h2><p>Value of harvesting a capital loss.</p><span class="badge">V3</span></a>
+      <a class="card" href="https://shimrana00-ux.github.io/tax-bracket-planner/"><h2>Tax Bracket Planner</h2><p>Bracket planning and marginal rates.</p></a>
+      <a class="card" href="https://shimrana00-ux.github.io/mortgage-payoff-calculator/"><h2>Mortgage Payoff</h2><p>Payoff schedule and interest saved.</p></a>
+      <a class="card" href="https://shimrana00-ux.github.io/student-loan-idr-estimator/"><h2>Student Loan IDR</h2><p>Income-driven repayment estimate.</p></a>
+      <a class="card" href="https://shimrana00-ux.github.io/savings-rate-accelerator/"><h2>Savings Rate Accelerator</h2><p>Compound path from savings rate.</p></a>
+    </div>
+  </section>
 
-<section class="section"><h3>Income planning</h3><div class="grid">
-<a class="card" href="https://shimrana00-ux.github.io/income-goal-capital/"><h2>Income Goal Capital</h2><p>Capital needed for a monthly goal.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/dividend-income-planner/"><h2>Income Planner</h2><p>Monthly income from yield and growth.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/dividend-reinvestment-calculator/"><h2>DRIP Calculator</h2><p>Reinvestment compounding.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/schd-vs-reit-yield/"><h2>Growth vs REIT Yield</h2><p>Two income-path scenarios.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/monthly-dividend-calendar/"><h2>Monthly Calendar</h2><p>Annualize monthly payers.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/dividend-tax-drag/"><h2>Tax Drag</h2><p>After-tax dividend estimate.</p></a>
-<a class="card" href="https://shimrana00-ux.github.io/covered-call-income/"><h2>Covered Call Income</h2><p>Premium, breakeven, max profit.</p></a>
-</div></section>
+  <section class="section">
+    <h3>Multiples & yield</h3>
+    <div class="grid">
+      <a class="card" href="https://shimrana00-ux.github.io/ev-ebitda-calculator/"><h2>EV / EBITDA</h2><p>Enterprise value vs operating earnings.</p></a>
+      <a class="card" href="https://shimrana00-ux.github.io/pe-ratio-analyzer/"><h2>P/E Analyzer</h2><p>P/E, PEG, peer-implied price.</p></a>
+      <a class="card" href="https://shimrana00-ux.github.io/free-cash-flow-yield/"><h2>FCF Yield</h2><p>Cash return on market value.</p></a>
+      <a class="card" href="https://shimrana00-ux.github.io/buyback-yield-calculator/"><h2>Buyback Yield</h2><p>Net buybacks and total yield.</p></a>
+    </div>
+  </section>
 
-<footer>Educational tools only · Not financial advice · <a href="../" style="color:var(--accent)">Full App Universe</a></footer>
-</main></body></html>
+  <section class="section">
+    <h3>Dividend desk</h3>
+    <div class="grid">
+      <a class="card" href="https://shimrana00-ux.github.io/dividend-safety-checklist/"><h2>Safety Checklist</h2><p>Payout, coverage, leverage, streak.</p></a>
+      <a class="card" href="https://shimrana00-ux.github.io/dividend-yield-calculator/"><h2>Dividend Yield</h2><p>Gross and after-tax yield.</p></a>
+      <a class="card" href="https://shimrana00-ux.github.io/dividend-growth-projector/"><h2>Growth Projector</h2><p>Future dividend per share.</p></a>
+      <a class="card" href="https://shimrana00-ux.github.io/yield-on-cost-calculator/"><h2>Yield on Cost</h2><p>Dividend vs original basis.</p></a>
+    </div>
+  </section>
+
+  <footer>
+    Educational tools only · Not financial advice ·
+    <a href="../">Full App Universe</a> ·
+    <a href="https://github.com/shimrana00-ux">GitHub</a>
+  </footer>
+</main>
+</body>
+</html>
