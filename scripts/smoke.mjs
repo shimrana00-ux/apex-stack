@@ -316,6 +316,40 @@ for (const slug of pages) {
         assert.equal(await restorePage.locator("#businessName").inputValue(), "QA & Sons Service Co", "backup import should restore the business identity");
         assert.equal(await restorePage.locator("#businessMonogram").inputValue(), "QA", "backup import should restore the brand monogram");
       } finally { await restorePage.close(); }
+    } else if (topSlug === "job-to-cash-pilot") {
+      const outbound = [];
+      page.on("request", request => {
+        if (!request.url().startsWith("http://127.0.0.1:4173/")) outbound.push(request.url());
+      });
+      await page.locator("#cost").fill("500");
+      await page.locator("#markup").fill("40");
+      await page.locator("#tax").fill("8");
+      await page.locator("#deposit").fill("25");
+      assert.equal(await page.locator("#subtotal").innerText(), "$700.00", "pilot demo should calculate the pre-tax quote");
+      assert.equal(await page.locator("#profit").innerText(), "$200.00", "pilot demo should calculate gross profit");
+      assert.equal(await page.locator("#margin").innerText(), "28.6%", "pilot demo should calculate gross margin before tax");
+      assert.equal(await page.locator("#total").innerText(), "$756.00", "pilot demo should calculate the tax-inclusive total");
+      assert.equal(await page.locator("#depositDue").innerText(), "$189.00", "pilot demo should calculate the deposit");
+      assert.equal(await page.locator("#balance").innerText(), "$567.00", "pilot demo should calculate the remaining balance");
+      await page.locator("#trade").fill("QA Landscaping");
+      await page.locator("#process").fill("Paper estimates and a spreadsheet");
+      await page.locator("#pain").fill("Follow-ups are sometimes missed");
+      const [pilotDownload] = await Promise.all([
+        page.waitForEvent("download"),
+        page.locator("#pilotForm button[type='submit']").click()
+      ]);
+      assert.equal(pilotDownload.suggestedFilename(), "eleanor-ridge-pilot-introduction.txt", "pilot form should create a clearly named local introduction file");
+      await pilotDownload.saveAs("/tmp/eleanor-ridge-pilot-introduction.txt");
+      const pilotText = await readFile("/tmp/eleanor-ridge-pilot-introduction.txt", "utf8");
+      assert.match(pilotText, /QA Landscaping/, "download should include the selected service type");
+      assert.match(pilotText, /Paper estimates and a spreadsheet/, "download should include the current workflow");
+      assert.match(pilotText, /Follow-ups are sometimes missed/, "download should include the reported pain point");
+      assert.match(await page.locator("#formStatus").innerText(), /not sent automatically/i, "page should disclose that the form does not transmit submissions");
+      const pilotIssueLink = page.locator('a[href*="/issues/new?template=job-to-cash-pilot.yml"]');
+      assert.equal(await pilotIssueLink.count(), 1, "pilot page should expose one public GitHub interest form link");
+      assert.match(await page.locator("#formStatus").innerText(), /PUBLIC issue/i, "pilot page should warn that GitHub submissions are public");
+      assert.equal(await pilotIssueLink.getAttribute("rel"), "noopener noreferrer", "external pilot link should use safe target attributes");
+      assert.deepEqual(outbound, [], "pilot page must not send participant form data to an external endpoint");
     } else if (topSlug === "timestamp-notes") {
       await page.locator("#manualTime").fill("12:34");
       await page.locator("#manualBtn").click();

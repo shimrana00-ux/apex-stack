@@ -1,0 +1,60 @@
+name: Job-to-Cash pilot interest
+description: Public, non-sensitive expression of interest in testing the free Job-to-Cash Suite.
+title: "[Pilot interest] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for considering the free Eleanor Ridge Job-to-Cash pilot.
+
+        **This form creates a PUBLIC GitHub issue.** Do not include your name, email address, phone number, customer details, financial information, credentials, or any other private information. If you want a private conversation, use a public business contact channel to reach Eleanor Ridge instead.
+  - type: dropdown
+    id: trade
+    attributes:
+      label: Business category
+      options:
+        - Cleaning
+        - Landscaping
+        - Repair or maintenance
+        - Mobile detailing
+        - Independent trade
+        - Other service business
+    validations:
+      required: true
+  - type: dropdown
+    id: workflow
+    attributes:
+      label: Which workflow would you most like to improve?
+      options:
+        - Tracking new inquiries and follow-ups
+        - Preparing estimates and quotes
+        - Recording accepted work and deposits
+        - Tracking invoices and balances
+        - Connecting the whole workflow
+    validations:
+      required: true
+  - type: textarea
+    id: pain
+    attributes:
+      label: What is the biggest workflow problem? (Do not include private or customer-specific details.)
+      description: A short description of the process problem is enough.
+      placeholder: "Example: follow-ups are spread across notes and messages."
+    validations:
+      required: false
+  - type: dropdown
+    id: pilot
+    attributes:
+      label: Would you be interested in a free, hands-on pilot?
+      options:
+        - Yes, I would like to discuss it
+        - Maybe, I need more information
+        - Not right now
+    validations:
+      required: true
+  - type: checkboxes
+    id: disclosure
+    attributes:
+      label: Product limitations
+      options:
+        - label: I understand the current tool is browser-local, has no cloud sync or team accounts, and does not process payments.
+          required: true
