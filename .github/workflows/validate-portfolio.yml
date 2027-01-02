@@ -5,11 +5,21 @@ on:
     branches: [main]
     paths:
       - "portfolio/index.html"
+      - "portfolio/sitemap.xml"
+      - "sitemap.xml"
+      - "scripts/seo-check.mjs"
+      - "llms.txt"
+      - "README.md"
       - ".github/workflows/validate-portfolio.yml"
   pull_request:
     branches: [main]
     paths:
       - "portfolio/index.html"
+      - "portfolio/sitemap.xml"
+      - "sitemap.xml"
+      - "scripts/seo-check.mjs"
+      - "llms.txt"
+      - "README.md"
       - ".github/workflows/validate-portfolio.yml"
   workflow_dispatch:
 
@@ -62,5 +72,16 @@ jobs:
           assert data.get("mainEntity", {}).get("numberOfItems") == len(records), "Indexed item count mismatch"
           items = data["mainEntity"].get("itemListElement", [])
           assert len(items) == len(records), f"Expected {len(records)} indexed entries, got {len(items)}"
+          app_dirs = sorted(p.name for p in Path("portfolio/apps").iterdir() if p.is_dir())
+          assert sorted(r[0] for r in records) == app_dirs, (
+              f"Directory records must match portfolio/apps directories: "
+              f"records={len(records)} dirs={len(app_dirs)} "
+              f"missing={sorted(set(app_dirs) - {r[0] for r in records})} "
+              f"extra={sorted({r[0] for r in records} - set(app_dirs))}")
           print(f"Portfolio branding, scope disclosure, and {len(records)}-entry JSON-LD validated.")
           PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate sitemaps against directory records
+        run: node scripts/seo-check.mjs
