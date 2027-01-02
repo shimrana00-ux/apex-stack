@@ -1,4 +1,4 @@
-# Shimran Labs
+# Eleanor Ridge
 
 > Free browser-based software portfolio by Shimran Alam.
 
@@ -8,7 +8,7 @@
 - Sitemap: https://shimrana00-ux.github.io/apex-stack/sitemap.xml
 
 ## Product scope
-77 indexed apps across business tools, developer tools, productivity, games, creative computing, and quantitative-finance education. Three additional productivity sub-tools are nested under the Productivity Apps hub. A separate Eleanor Ridge catalog lists 200 financial products: https://shimrana00-ux.github.io/fin/
+102 indexed apps across business tools, developer tools, productivity, games, creative computing, and quantitative-finance education. Three additional productivity sub-tools are nested under the Productivity Apps hub. A separate Eleanor Ridge catalog lists 200 financial products: https://shimrana00-ux.github.io/fin/
 
 ## Access policy
 All currently published app features are intended to remain free and unlocked. No premium tier or paywall is part of the current release policy.

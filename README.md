@@ -4,7 +4,7 @@
 
 **Explore the live portfolio:** https://shimrana00-ux.github.io/apex-stack/portfolio/
 
-**Portfolio milestone:** 100 directory-listed apps, including 19 newly added browser-based financial calculators. Each new calculator runs locally in the browser; this count describes portfolio entries, not 100 independently hosted SaaS businesses.
+**Portfolio milestone:** 102 directory-listed apps, including browser-based financial calculators and the Job-to-Cash Suite. Each runs locally in the browser; this count describes portfolio entries, not 102 independently hosted SaaS businesses.
 
 **200 Financial Products catalog:** https://shimrana00-ux.github.io/fin/ — the full Eleanor Ridge financial-tools catalog (dividend, valuation, quant, 13F, portfolio, personal finance, bonds, options, macro, tax, real estate, crypto risk). Education only, not financial advice.
 

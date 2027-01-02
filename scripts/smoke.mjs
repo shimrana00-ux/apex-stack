@@ -20,7 +20,7 @@ const portfolioHtml = await readFile("portfolio/index.html", "utf8");
 const records = [...portfolioHtml.matchAll(/^\["([^"]+)","([^"]+)","([^"]+)"/gm)];
 assert.ok(records.length, "Directory records missing");
 const gamesCount = records.filter(r => r[3] === "Games").length;
-assert.equal(pages.length, records.length + 5, `Expected ${records.length} directory app pages, 2 standalone support pages, and 3 nested productivity tools, found ${pages.length}`);
+assert.equal(pages.length, records.length + 3, `Expected ${records.length} directory app pages and 3 nested productivity tools, found ${pages.length}`);
 const newCalculatorSlugs = new Set(["compound-interest-lab","savings-rate-calculator","emergency-fund-planner","debt-payoff-optimizer","mortgage-affordability","bond-yield-calculator","duration-convexity-estimator","portfolio-rebalancer","position-size-calculator","risk-reward-calculator","cagr-calculator","inflation-purchasing-power","retirement-runway","tax-equivalent-yield","option-breakeven-calculator","forex-position-calculator","capital-gains-estimator","working-capital-cycle","break-even-units-planner"]);
 const browser = await chromium.launch({ headless: true });
 const failures = [];
