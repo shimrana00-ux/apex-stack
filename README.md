@@ -1,8 +1,10 @@
-# Eleanor Ridge — a connected portfolio of independent software products
+# Eleanor Ridge — a connected portfolio of browser tools and software products
 
 [![Live](https://img.shields.io/badge/Live-shimrana00--ux.github.io-2ea44f)](https://shimrana00-ux.github.io/apex-stack/) [![Eleanor Ridge](https://img.shields.io/badge/Eleanor_Ridge-200_tools-0b3d2e)](https://shimrana00-ux.github.io/fin/) [![Built by Shimran Alam](https://img.shields.io/badge/Built_by-Shimran_Alam-blue)](https://github.com/shimrana00-ux)
 
 **Explore the live portfolio:** https://shimrana00-ux.github.io/apex-stack/portfolio/
+
+**Portfolio milestone:** 100 directory-listed apps, including 19 newly added browser-based financial calculators. Each new calculator runs locally in the browser; this count describes portfolio entries, not 100 independently hosted SaaS businesses.
 
 **200 Financial Products catalog:** https://shimrana00-ux.github.io/fin/ — the full Eleanor Ridge financial-tools catalog (dividend, valuation, quant, 13F, portfolio, personal finance, bonds, options, macro, tax, real estate, crypto risk). Education only, not financial advice.
 
@@ -21,6 +23,10 @@ Eleanor Ridge is an independent software company building a connected portfolio 
 - **Productivity:** notes, habits, files, receipts, flashcards, workflows, and session tools.
 - **Games & creative:** puzzle games, graphics, physics, audio visualization, shaders, and procedural experiments.
 
+## Customer acquisition workspace
+
+**[Eleanor Ridge Growth Desk](https://shimrana00-ux.github.io/apex-stack/portfolio/apps/growth-desk/)** is a free, browser-local workspace for prospect qualification, outreach stages, follow-up queues, funnel counts, personalized message drafting, and CSV/JSON export. It does not send messages or upload prospect data. Its conversion metrics describe only the records entered locally; they are not independent analytics or evidence of market demand.
+
 ## Featured business workflow
 
 **[Eleanor Ridge Job-to-Cash Suite](https://shimrana00-ux.github.io/apex-stack/portfolio/apps/job-to-cash-suite/)** connects lead capture, cost-plus quote creation, quote acceptance, invoice generation, payment-status tracking, customer records, and portable JSON/CSV backups. It is free and browser-local by default; it does not provide cloud sync or process payments.
@@ -31,7 +37,7 @@ See [Job-to-Cash Suite Architecture and Data Handling](docs/JOB_TO_CASH_SUITE.md
 See [Commercial Strategy & Product-Market-Fit Operating Plan](docs/COMMERCIAL_STRATEGY.md) for the initial service-business beachhead, customer discovery plan, pilot metrics, monetization hypotheses, unit economics, and evidence gates. Use the [Job-to-Cash Customer Acquisition Playbook](docs/JOB_TO_CASH_OUTREACH.md) for personalized outreach, discovery interviews, pilot qualification, and weekly evidence tracking. All current features remain free and unlocked; no revenue or product-market-fit claims are made without evidence.
 
 ## Engineering and research standards
-See [Quantitative Research Standards](docs/QUANT_RESEARCH_STANDARDS.md), [SaaS Architecture](docs/SAAS_ARCHITECTURE.md), and [Release Quality Gates](docs/RELEASE_GATES.md).
+See [Quantitative Research Standards](docs/QUANT_RESEARCH_STANDARDS.md), [SaaS Architecture](docs/SAAS_ARCHITECTURE.md), and [Release Quality Gates](docs/RELEASE_GATES.md). The portfolio-wide [Repository Excellence Standard](docs/REPOSITORY_EXCELLENCE_STANDARD.md) defines product-specific quality and launch requirements, while the [100-repository Audit Register](docs/REPOSITORY_AUDIT_REGISTER.md) tracks the rollout honestly.
 
 ## Build and test
 The repository uses GitHub Actions to validate app entry points, directory coverage, inline JavaScript syntax, and browser smoke tests before publishing GitHub Pages. See `.github/workflows/pages.yml` and `scripts/smoke.mjs`.
